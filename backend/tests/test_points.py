@@ -148,3 +148,116 @@ def test_modern_logo_gives_unclear_scope_hit():
         ("scope", "modern", "unclear"),
     ]
     assert "scope" not in {m["key"] for m in result["missing"]}
+
+
+# ---- overlap rule: a vague word inside a kept quote is already covered ----
+
+def test_vague_word_inside_a_kept_quote_does_not_make_a_second_point():
+    text = "It should look good"
+    result = review([point("Look", "design", "It should look good")], text, "website")
+    assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
+        ("design", "It should look good", "unclear"),
+    ]
+    # the hit "good" would have gone to "done"; the existing point covers it
+    assert "done" in {m["key"] for m in result["missing"]}
+
+
+def test_overlap_rule_applies_across_categories_and_to_confirmed_points():
+    text = "Keep it simple and affordable"
+    result = review([point("Money", "budget", "simple and affordable")], text, "website")
+    # "simple" (design) and "affordable" (budget) are both inside that quote
+    assert [p["category"] for p in result["kept"]] == ["budget"]
+
+
+def test_vague_word_that_no_quote_covers_still_makes_an_unclear_point():
+    text = "I need a bakery site, cheap"
+    result = review([point("Goal", "goal", "a bakery site")], text, "website")
+    by_category = {p["category"]: p for p in result["kept"]}
+    assert by_category["goal"]["status"] == "confirmed"
+    assert by_category["budget"] == {
+        "label": "cheap", "category": "budget", "quote": "cheap", "status": "unclear",
+    }
+
+
+# ---- trailing punctuation ----
+
+def quote_of(text, quote, category="goal"):
+    kept, dropped = verify_points([point("x", category, quote)], text, "website")
+    return kept, dropped
+
+
+def test_trailing_full_stop_is_not_shown():
+    kept, _ = quote_of("Budget is around $500. Call me.", "Budget is around $500.", "budget")
+    assert kept[0]["quote"] == "Budget is around $500"
+
+
+def test_inner_full_stop_is_kept():
+    kept, _ = quote_of("Use Version 2.0 of the site. Thanks", "Version 2.0 of the site.")
+    assert kept[0]["quote"] == "Version 2.0 of the site"
+
+
+def test_every_trailing_trim_character_is_cut():
+    kept, _ = quote_of("Is it ready?!;:, ... ok", "Is it ready?!;:, ...")
+    assert kept[0]["quote"] == "Is it ready"
+
+
+def test_leading_punctuation_is_kept():
+    kept, _ = quote_of("Want (maybe) five pages. Ok", "(maybe) five pages.")
+    assert kept[0]["quote"] == "(maybe) five pages"
+
+
+def test_trimmed_quote_still_matches_the_pasted_text():
+    from quote_check import find_quote
+    text = "Hi. It should look good and be done quickly. Bye"
+    kept, _ = quote_of(text, "and be done quickly.", "deadline")
+    assert find_quote(kept[0]["quote"], text) == kept[0]["quote"]
+
+
+def test_quote_that_is_only_punctuation_is_dropped_safely():
+    kept, dropped = quote_of("Wait... ok then", "...")
+    assert kept == []
+    assert dropped[0]["reason"] == "quote too short"
+
+
+def test_length_check_runs_on_the_quote_as_found_so_ok_with_a_stop_stays_valid():
+    kept, dropped = quote_of("Say OK. Then go", "OK.")
+    assert dropped == []
+    assert kept[0]["quote"] == "OK"
+    # a quote that is already too short before trimming is still dropped
+    kept, dropped = quote_of("Say OK. Then go", "OK")
+    assert kept == [] and dropped[0]["reason"] == "quote too short"
+
+
+def test_placeholder_at_the_end_is_not_cut():
+    kept, _ = quote_of("Email me at [EMAIL_1]. Thanks", "Email me at [EMAIL_1].")
+    assert kept[0]["quote"] == "Email me at [EMAIL_1]"
+    kept, _ = quote_of("Call [PHONE_1]", "Call [PHONE_1]")
+    assert kept[0]["quote"] == "Call [PHONE_1]"
+
+
+# ---- the live sample, with the filter already applied ----
+
+LIVE_FILTERED = (
+    "Hi, I need a modern website for my bakery. It should look good and be done "
+    "quickly. Budget is around $500. Call me at [PHONE_1] or email [EMAIL_1]."
+)
+LIVE_POINTS = [
+    point("Modern website needed", "goal", "I need a modern website for my bakery."),
+    point("Look good style", "design", "It should look good"),
+    point("Done quickly deadline", "deadline", "and be done quickly."),
+    point("Budget around 500", "budget", "Budget is around $500."),
+]
+
+
+def test_live_sample_gives_four_points_and_one_of_nine():
+    result = review(LIVE_POINTS, LIVE_FILTERED, "website")
+    assert result["dropped"] == []
+    assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
+        ("goal", "I need a modern website for my bakery", "unclear"),
+        ("design", "It should look good", "unclear"),
+        ("deadline", "and be done quickly", "unclear"),
+        ("budget", "Budget is around $500", "confirmed"),
+    ]
+    assert "good" not in [p["label"] for p in result["kept"]]
+    score = clarivue_score(result["kept"], "website")
+    assert (score["text"], score["colour"]) == ("1 of 9", "red")

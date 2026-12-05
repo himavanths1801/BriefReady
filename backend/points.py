@@ -16,6 +16,10 @@ from vague_words import contains_vague_word, find_vague_hits
 # ---------------------------------------------------------------------------
 # A quote shorter than this many characters is dropped.
 MIN_QUOTE_CHARS = 3
+
+# These characters are cut off the END of a verified quote before it is shown.
+# Leading and inner punctuation stay as they are.
+TRAILING_TRIM = ".,;:!? \t\r\n"
 # ---------------------------------------------------------------------------
 
 CONFIRMED = "confirmed"
@@ -32,8 +36,9 @@ def verify_points(points, text, project_type):
       - its quote passes the quote check against `text`
 
     A kept point is {"label", "category", "quote", "status"}. The quote is
-    the exact passage from the original text. The status is Confirmed,
-    unless the quote contains a vague-list word, then it is Unclear.
+    the exact passage from the original text, with trailing punctuation
+    cut off (TRAILING_TRIM). The status is Confirmed, unless the quote
+    contains a vague-list word, then it is Unclear.
 
     A dropped point is {"point": <the original>, "reason": <why>}.
     """
@@ -60,7 +65,8 @@ def _check_point(point, text, valid):
     """Return (reason, passage).
 
     If the point must be dropped, reason says why and passage is None.
-    If it is fine, reason is None and passage is the exact original text.
+    If it is fine, reason is None and passage is the exact original text,
+    without trailing punctuation.
     """
     if not isinstance(point, dict):
         return "bad point", None
@@ -74,14 +80,27 @@ def _check_point(point, text, valid):
     passage = find_quote(point["quote"], text)
     if passage is None:
         return "quote not found", None
+    # The trimmed text is the start of a passage that really is in the text,
+    # so it still matches. Placeholders like [EMAIL_1] end in "]", so they
+    # are never cut. The length check above ran on the quote as found.
+    passage = passage.rstrip(TRAILING_TRIM)
+    if not passage:
+        return "quote too short", None  # it was only punctuation
     return None, passage
 
 
 def add_vague_points(kept, text, project_type):
     """Add an Unclear point for each vague-word hit.
 
-    A hit is skipped if an Unclear point in the same category already
-    exists. Returns a new list. The kept points are not changed.
+    A hit is skipped in two cases:
+      - an Unclear point in the same category already exists
+      - the hit's words lie inside the quote of a point that is already
+        kept, in any category. That point already covers the sentence, and
+        a second point for the same words would only repeat it. (For
+        example, the point "It should look good" already covers the vague
+        word "good".)
+
+    Returns a new list. The kept points are not changed.
     """
     result = list(kept)
     for hit in find_vague_hits(text, project_type):
@@ -89,7 +108,11 @@ def add_vague_points(kept, text, project_type):
             p["status"] == UNCLEAR and p["category"] == hit["category"]
             for p in result
         )
-        if already:
+        # Same quote check as everywhere else, run inside the kept quote.
+        inside_a_quote = any(
+            find_quote(hit["quote"], p["quote"]) is not None for p in result
+        )
+        if already or inside_a_quote:
             continue
         result.append({
             "label": hit["word"],

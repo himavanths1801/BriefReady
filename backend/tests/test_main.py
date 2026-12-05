@@ -378,3 +378,57 @@ def test_settings_have_the_agreed_values():
     assert main.RATE_LIMIT_PER_IP == 10
     assert main.GLOBAL_RATE_LIMIT == 60
     assert main.RETRY_SKIP_AFTER_SECONDS == 30
+
+
+# ---- trailing punctuation and the overlap rule, through the whole API ----
+
+LIVE_TEXT = (
+    "Hi, I need a modern website for my bakery. It should look good and be done "
+    "quickly. Budget is around $500. Call me at 98765 43210 or email sam@example.com."
+)
+LIVE_ANSWER = {
+    "project_type": "website",
+    "points": [
+        {"label": "Modern website needed", "category": "goal",
+         "quote": "I need a modern website for my bakery."},
+        {"label": "Look good style", "category": "design", "quote": "It should look good"},
+        {"label": "Done quickly deadline", "category": "deadline",
+         "quote": "and be done quickly."},
+        {"label": "Budget around 500", "category": "budget", "quote": "Budget is around $500."},
+    ],
+}
+
+
+def test_live_sample_through_the_api_gives_four_points_and_one_of_nine():
+    client, fake = make_client(FakeAI({MAIN: LIVE_ANSWER}))
+    body = post(client, LIVE_TEXT).json()
+
+    assert len(fake.requests) == 1  # nothing was dropped, so no retry
+    assert [(p["category"], p["status"]) for p in body["points"]] == [
+        ("goal", "unclear"), ("design", "unclear"),
+        ("deadline", "unclear"), ("budget", "confirmed"),
+    ]
+    assert [p["quote"] for p in body["points"]] == [
+        "I need a modern website for my bakery",
+        "It should look good",
+        "and be done quickly",
+        "Budget is around $500",
+    ]
+    assert not any(p["label"] == "good" for p in body["points"])
+    assert body["dropped_count"] == 0
+    assert body["score"]["text"] == "1 of 9"
+    assert body["score"]["colour"] == "red"
+    assert len(body["questions"]) == 8  # budget is the only confirmed decision
+
+
+def test_trimmed_quote_with_a_placeholder_is_restored_without_the_full_stop():
+    text = "Email me at test.person@example.com. Thanks for your help"
+    answer = {"project_type": "website", "points": [
+        {"label": "Contact", "category": "goal", "quote": "Email me at [EMAIL_1]."},
+    ]}
+    client, fake = make_client(FakeAI({MAIN: answer}))
+    body = post(client, text).json()
+    assert body["points"][0]["quote"] == "Email me at test.person@example.com"
+    assert "example.com." not in body["text"]["brief"]
+    assert "test.person@example.com" in body["text"]["brief"]
+    assert "test.person@example.com" not in fake.requests[0].content.decode()
