@@ -49,3 +49,7 @@ blockquote {
 .block {
   margin-bottom: 16px;
 }
+
+.buttons button {
+  margin-right: 8px;
+}
