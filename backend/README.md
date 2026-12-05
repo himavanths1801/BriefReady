@@ -63,7 +63,7 @@ Step 5 adds the web API:
 From this folder, with my keys in `.env`:
 
 ```powershell
-uvicorn main:app --reload
+python -m uvicorn main:app --reload --port 8001
 ```
 
-The API is then at http://127.0.0.1:8000. `ALLOWED_ORIGINS` in `.env` lists the page addresses that may call it.
+The API is then at http://127.0.0.1:8001. `ALLOWED_ORIGINS` in `.env` lists the page addresses that may call it.
