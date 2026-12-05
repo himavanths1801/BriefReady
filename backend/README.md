@@ -35,4 +35,9 @@ Step 2 adds more plain Python, still with no AI and no network:
 - `points.py`: checks the AI's points, sets Confirmed or Unclear, and derives Missing.
 - `score.py`: the Clarivue Score and its colour.
 
+Step 3 builds the text the freelancer sees, still with no AI and no network:
+
+- `templates.py`: all fixed wording in one block at the top. I edit the words here.
+- `builders.py`: builds the brief, the deliverables checklist and the questions, and turns them into plain text for the Copy buttons.
+
 The command to start the server will be added here when it exists.

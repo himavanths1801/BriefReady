@@ -1,0 +1,191 @@
+import re
+
+import pytest
+
+from builders import build_brief, build_checklist, build_questions, to_text
+from checklists import get_checklist
+from points import review
+from quote_check import find_quote
+
+TEXT = "Build a modern website quickly"
+WEBSITE_KEYS = [k for k, _ in get_checklist("website")]
+
+
+def point(label, category, quote):
+    return {"label": label, "category": category, "quote": quote}
+
+
+def run(points, text, project_type):
+    result = review(points, text, project_type)
+    return (
+        result,
+        build_brief(result, project_type),
+        build_checklist(result, project_type),
+        build_questions(result, project_type),
+    )
+
+
+def test_modern_website_quickly_no_ai_points():
+    _, brief, checklist, questions = run([], TEXT, "website")
+
+    states = {e["key"]: e["state"] for e in brief}
+    assert states["design"] == "unclear"
+    assert states["deadline"] == "unclear"
+    assert [k for k, s in states.items() if s == "missing"] == [
+        "goal", "pages_features", "content", "budget",
+        "hosting_domain", "revisions", "done",
+    ]
+    by_key = {e["key"]: e["text"] for e in brief}
+    assert by_key["design"] == "Design direction: “modern” (To be confirmed)"
+    assert by_key["deadline"] == "Deadline: “quickly” (To be confirmed)"
+    assert by_key["budget"] == "Budget: To be confirmed"
+
+    assert len(checklist) == 9
+    assert all(line["text"].endswith("To be confirmed") for line in checklist)
+
+    assert len(questions) == 9
+    quoting = [q for q in questions if q["kind"] == "unclear"]
+    assert {q["key"] for q in quoting} == {"design", "deadline"}
+    assert "“modern”" in next(q["text"] for q in quoting if q["key"] == "design")
+    assert "“quickly”" in next(q["text"] for q in quoting if q["key"] == "deadline")
+
+
+def test_confirmed_point_in_brief_and_checklist_but_no_question():
+    text = "I need five pages and a blog"
+    _, brief, checklist, questions = run(
+        [point("pages", "pages_features", "five pages and a blog")], text, "website")
+    entry = next(e for e in brief if e["key"] == "pages_features")
+    assert entry["state"] == "confirmed"
+    assert entry["text"] == "Pages or features: “five pages and a blog”"
+    line = next(c for c in checklist if c["key"] == "pages_features")
+    assert line["text"] == "[ ] Pages or features: “five pages and a blog”"
+    assert "pages_features" not in {q["key"] for q in questions}
+
+
+def test_confirmed_plus_unclear_counts_as_confirmed_and_gets_no_question():
+    text = "Five pages and a blog, in a modern style"
+    result, brief, checklist, questions = run(
+        [point("pages", "pages_features", "five pages and a blog"),
+         point("pages2", "pages_features", "a modern style")],
+        text, "website")
+    statuses = {p["status"] for p in result["kept"] if p["category"] == "pages_features"}
+    assert statuses == {"confirmed", "unclear"}
+    entry = next(e for e in brief if e["key"] == "pages_features")
+    assert entry["state"] == "confirmed"
+    assert entry["quotes"] == ["Five pages and a blog"]
+    assert "pages_features" not in {q["key"] for q in questions}
+    lines = [c for c in checklist if c["key"] == "pages_features"]
+    assert len(lines) == 1 and lines[0]["state"] == "confirmed"
+
+
+def test_several_confirmed_points_each_get_a_checklist_line():
+    text = "A shop page and a blog page"
+    _, brief, checklist, _ = run(
+        [point("a", "pages_features", "a shop page"),
+         point("b", "pages_features", "a blog page")], text, "website")
+    lines = [c for c in checklist if c["key"] == "pages_features"]
+    assert [c["quote"] for c in lines] == ["A shop page", "a blog page"]
+    entry = next(e for e in brief if e["key"] == "pages_features")
+    assert entry["text"] == "Pages or features:\n  “A shop page”\n  “a blog page”"
+
+
+def test_non_website_type_uses_five_item_list_in_all_outputs():
+    _, brief, checklist, questions = run([], "Build a modern logo", "logo")
+    keys = ["scope", "deadline", "budget", "content", "done"]
+    assert [e["key"] for e in brief] == keys
+    assert [c["key"] for c in checklist] == keys
+    assert [q["key"] for q in questions] == keys
+    scope = next(q for q in questions if q["key"] == "scope")
+    assert scope["kind"] == "unclear"
+    assert "“modern”" in scope["text"]
+
+
+def test_unclear_question_quotes_the_vague_words_not_the_whole_quote():
+    text = "I want a clean modern look for my cafe"
+    result = {"kept": [{
+        "label": "look", "category": "design",
+        "quote": "a clean modern look for my cafe", "status": "unclear",
+    }]}
+    questions = build_questions(result, "website")
+    design = next(q for q in questions if q["key"] == "design")
+    assert "“clean”" in design["text"] and "“modern”" in design["text"]
+    assert "cafe" not in design["text"]
+    assert design["text"].startswith("What do you mean by “clean” and “modern”?")
+
+
+def test_unclear_question_falls_back_to_whole_quote_when_no_vague_word():
+    result = {"kept": [{
+        "label": "x", "category": "design",
+        "quote": "something with flair", "status": "unclear",
+    }]}
+    design = next(q for q in build_questions(result, "website") if q["key"] == "design")
+    assert "“something with flair”" in design["text"]
+
+
+INPUTS = [
+    (TEXT, "website", []),
+    ("I need five pages and a blog, cheap and fast", "website",
+     [point("p", "pages_features", "five pages and a blog")]),
+    ("Need a clean, simple logo ASAP", "logo",
+     [point("s", "scope", "a clean, simple logo")]),
+    ("Build me an app.\nBudget is Rs 50,000. Affordable please.", "app",
+     [point("b", "budget", "Budget is Rs 50,000")]),
+]
+
+
+@pytest.mark.parametrize("text,project_type,points", INPUTS)
+def test_every_quote_shown_is_in_the_original_text(text, project_type, points):
+    result, brief, checklist, questions = run(points, text, project_type)
+    shown = re.findall(r"“([^”]*)”", to_all_text(brief, checklist, questions))
+    assert shown
+    for quote in shown:
+        assert find_quote(quote, text) is not None, quote
+
+
+def to_all_text(brief, checklist, questions):
+    blocks = to_text(brief, checklist, questions)
+    return "\n".join(blocks.values())
+
+
+@pytest.mark.parametrize("text,project_type,points", INPUTS)
+def test_output_follows_checklist_order(text, project_type, points):
+    keys = [k for k, _ in get_checklist(project_type)]
+    # shuffle the order of the kept points to be sure order comes from the list
+    result = review(points, text, project_type)
+    result["kept"] = list(reversed(result["kept"]))
+    for built in (build_brief(result, project_type),
+                  build_checklist(result, project_type),
+                  build_questions(result, project_type)):
+        positions = [keys.index(e["key"]) for e in built]
+        assert positions == sorted(positions)
+
+
+def test_to_text_returns_three_blocks_without_empty_lines():
+    _, brief, checklist, questions = run([], TEXT, "website")
+    blocks = to_text(brief, checklist, questions)
+    assert list(blocks) == ["brief", "checklist", "questions"]
+    for block in blocks.values():
+        assert block.strip() == block
+        assert "" not in block.split("\n")
+    assert blocks["brief"].startswith("Draft brief\nGoal: To be confirmed")
+    assert blocks["questions"].split("\n")[1].startswith("1. ")
+    assert len(blocks["questions"].split("\n")) == 10  # heading + 9 questions
+
+
+def test_everything_confirmed_gives_no_questions():
+    keys = [k for k, _ in get_checklist("logo")]
+    text = "scope deadline budget content done"
+    points = [point(k, k, k) for k in keys]
+    result, brief, checklist, questions = run(points, text, "logo")
+    assert result["missing"] == []
+    assert questions == []
+    blocks = to_text(brief, checklist, questions)
+    assert blocks["questions"] == (
+        "Questions for the client\nNo open questions. Everything is confirmed.")
+    assert "" not in blocks["questions"].split("\n")
+
+
+def test_builders_agree_with_missing_from_review():
+    result, brief, _, _ = run([], TEXT, "website")
+    missing = [e["key"] for e in brief if e["state"] == "missing"]
+    assert missing == [m["key"] for m in result["missing"]]
