@@ -61,7 +61,9 @@ def read_allowed_origins(value=None):
     """The allowed origins, from ALLOWED_ORIGINS (comma separated)."""
     if value is None:
         value = os.environ.get("ALLOWED_ORIGINS", "")
-    origins = [o.strip() for o in value.split(",") if o.strip()]
+    # A browser sends the origin without a trailing slash, so strip it here.
+    origins = [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+    origins = [o for o in origins if o]
     return origins or [DEFAULT_ALLOWED_ORIGINS]
 
 

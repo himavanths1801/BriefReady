@@ -432,3 +432,21 @@ def test_trimmed_quote_with_a_placeholder_is_restored_without_the_full_stop():
     assert "example.com." not in body["text"]["brief"]
     assert "test.person@example.com" in body["text"]["brief"]
     assert "test.person@example.com" not in fake.requests[0].content.decode()
+
+
+def test_trailing_slash_on_an_origin_is_removed(monkeypatch):
+    # Without and with the slash give the same answer.
+    assert main.read_allowed_origins("https://app.vercel.app") == ["https://app.vercel.app"]
+    assert main.read_allowed_origins("https://app.vercel.app/") == ["https://app.vercel.app"]
+    # Two origins separated by a comma, one with a slash and spaces around.
+    assert main.read_allowed_origins(
+        "http://localhost:5173, https://app.vercel.app/ "
+    ) == ["http://localhost:5173", "https://app.vercel.app"]
+    # A lone slash is not an origin, so the default is used.
+    assert main.read_allowed_origins("/") == ["http://localhost:5173"]
+
+    # The browser sends no slash, so it must match when the setting had one.
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://app.vercel.app/")
+    client = TestClient(main.create_app(ai_client=FakeAI().client(), env=KEYS))
+    response = client.get("/api/health", headers={"Origin": "https://app.vercel.app"})
+    assert response.headers["access-control-allow-origin"] == "https://app.vercel.app"
