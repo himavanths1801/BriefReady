@@ -4,7 +4,7 @@ Turn a vague client request into a clear project brief.
 
 Team Lone Quill, CodeAstra India 2026 (Agentic AI track). Built solo by Himavanth S.
 
-**Live link:** coming soon
+**Live link:** https://brief-ready-1cl9.vercel.app (the first request after a quiet spell can take up to 30 seconds while the free server wakes up)
 
 ## The problem
 
