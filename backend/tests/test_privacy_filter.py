@@ -175,3 +175,71 @@ def test_short_numbers_and_dates_stay():
 
 def test_empty_text():
     assert hide("") == ("", {})
+
+
+# ---- budget ranges without a currency (Step 1b) -----------------------------
+
+def test_client_sentences_stay_visible():
+    for text in [
+        "Budget is 60000-70000, need it by 15 Jan 2027.",
+        "Around 60000 to 70000 rupees.",
+        "Budget 50000.",
+        "I need 10 pages and 12 blog posts.",
+        "Need a modern website for my bakery.",
+    ]:
+        out, mapping = hide(text)
+        assert out == text, text
+        assert mapping == {}, text
+
+
+def test_client_sentences_with_private_details_are_hidden():
+    assert hidden("Call me on 98765 43210 or mail anu@example.com") == \
+        "Call me on [PHONE_1] or mail [EMAIL_1]"
+    assert hidden("My number is +91 98765 43210.") == "My number is [PHONE_1]."
+    assert hidden("Pay to account number 123456789012.") == "Pay to account number [CARD_1]."
+
+
+def test_budget_ranges_without_currency_stay_visible():
+    for text in [
+        "Budget 60000-70000",
+        "Budget 60000 - 70000",
+        "Budget 60000–70000",          # en dash
+        "Budget 60000 to 70000",
+        "Budget 60000 TO 70000",
+        "Budget 30,000-40,000",
+        "Budget 30,000–40,000",
+        "Budget 60,000 to 70,000",
+        "Budget 1,00,000-1,50,000",
+        "Budget 600-700",
+        "Budget 6000000-7000000",      # 7 digits each
+        "Budget 65000-75000",
+        "Budget 62500-67500",
+    ]:
+        assert hidden(text) == text, text
+
+
+def test_numbers_outside_3_to_7_digits_are_not_a_range():
+    # 2-digit numbers are not a range, and are too short to hide anyway
+    assert hidden("Budget 15-20") == "Budget 15-20"
+    # 8-digit numbers are not a range, but they are not private either
+    assert hidden("Budget 12345678-23456789") == "Budget 12345678-23456789"
+
+
+def test_real_phone_numbers_are_still_hidden():
+    for number in ["9876543210", "98765 43210", "+91 98765 43210", "+91-98765-43210",
+                   "09876543210", "98765-43210", "91234-56789", "+91 98765-43210",
+                   "98765–43210"]:
+        assert hidden(f"Call {number} now") == "Call [PHONE_1] now", number
+
+
+def test_phone_next_to_a_range_is_still_hidden():
+    out = hidden("Budget 60000-70000, call 9876543210")
+    assert out == "Budget 60000-70000, call [PHONE_1]"
+
+
+def test_card_written_with_dashes_is_not_mistaken_for_a_range():
+    assert hidden("Card 4111-1111-1111-1111 ok") == "Card [CARD_1] ok"
+    assert hidden("Card 4111–1111–1111–1111 ok") == "Card [CARD_1] ok"
+    assert hidden("Card 4111-1111 1111 1111 ok") == "Card [CARD_1] ok"
+    assert hidden("Budget 60000-70000, card 4111-1111-1111-1111") == \
+        "Budget 60000-70000, card [CARD_1]"

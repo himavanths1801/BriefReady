@@ -17,9 +17,21 @@ import re
 # RULES AND PATTERNS (all in this block)
 # Order of work: email, labelled account number, international phone (+),
 # card, Indian phone, then any other bare number of 10 or more digits.
-# A number with a currency next to it, or with thousands separators, is a
-# budget and stays visible. Checked for every number rule below.
+# A number with a currency next to it, with thousands separators, or inside a
+# budget range, is a budget and stays visible. Checked for every number rule below.
 # ---------------------------------------------------------------------------
+
+# Rule: a budget range with no currency stays visible, for example
+# 60000-70000, 60,000–70,000 or 60000 to 70000.
+# It is two numbers of 3 to 7 digits joined by a dash, an en dash or the word "to".
+# Without this, 60000-70000 would look like a phone number.
+RANGE_MIN_DIGITS, RANGE_MAX_DIGITS = 3, 7
+RANGE_DASHES = ["-", "–"]
+RANGE_WORD = "to"
+# A phone written in two halves with a dash (98765-43210) has the same shape as
+# a range. So two 5-digit numbers joined by a dash, where the first starts with
+# 6 to 9, only count as a budget range if BOTH end in 0 (60000-70000).
+RANGE_PHONE_LOOKALIKE_NEEDS_ROUND_NUMBERS = True
 
 # Rule: emails become [EMAIL_n]
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
@@ -35,18 +47,21 @@ CURRENCY_WORDS = ["rs", "inr", "rupees", "rupee", "lakhs", "lakh", "k",
 ACCOUNT_WORDS = ["account", "a/c", "acct"]
 ACCOUNT_DIGITS_MIN, ACCOUNT_DIGITS_MAX = 9, 18
 
-# Rule: 13 to 19 digits become [CARD_n], alone or in groups of four
-# (digits may be separated by a space or a dash).
+# What may separate digits inside one phone or card number:
+# a space, a dash or an en dash.
+SEP = r"[ \-–]"
+
+# Rule: 13 to 19 digits become [CARD_n], alone or in groups of four.
 CARD_DIGITS_MIN, CARD_DIGITS_MAX = 13, 19
 CARD_ALONE = r"\d{13,19}"
-CARD_GROUPS = r"(?:\d{4}[ \-]){3,4}\d{1,4}"
+CARD_GROUPS = rf"(?:\d{{4}}{SEP}){{3,4}}\d{{1,4}}"
 
 # Rule: phones become [PHONE_n]
 #   - 10 digits starting 6 to 9, optional +91 or 0 in front,
-#     spaces or dashes allowed between digits
+#     separators allowed between digits
 #   - a number that starts with + and has 8 to 15 digits
-PHONE_PLUS = r"\+\d(?:[ \-]?\d){7,14}"
-PHONE_INDIA = r"(?:\+91[ \-]?|0[ \-]?)?[6-9](?:[ \-]?\d){9}"
+PHONE_PLUS = rf"\+\d(?:{SEP}?\d){{7,14}}"
+PHONE_INDIA = rf"(?:\+91{SEP}?|0{SEP}?)?[6-9](?:{SEP}?\d){{9}}"
 
 # Rule: when in doubt, any other bare number of 10 or more digits is hidden.
 # 10 to 12 digits become [PHONE_n], longer ones become [CARD_n].
@@ -65,10 +80,21 @@ _CURRENCY_BEFORE = re.compile(
 _CURRENCY_AFTER = re.compile(
     rf"^\s*(?:[{_SYMBOLS}]|(?:{_WORDS})(?![A-Za-z]))", re.IGNORECASE)
 
+# A number: with thousands separators (30,000 or 1,00,000) or plain digits.
+_NUM = r"(?:\d{1,3}(?:,\d{2,3})+|\d+)"
+_DASHES = "".join(re.escape(d) for d in RANGE_DASHES)
+_BUDGET_RANGE = re.compile(
+    rf"(?<!\d)(?<!\d,)(?P<a>{_NUM})"
+    rf"(?:(?P<dash>\s*[{_DASHES}]\s*)|\s+{re.escape(RANGE_WORD)}\s+)"
+    rf"(?P<b>{_NUM})(?!\d)(?!,\d)",
+    re.IGNORECASE)
+# a country code right before, like "+91 ", means this is a phone number
+_PHONE_PREFIX_BEFORE = re.compile(r"\+\d{1,3}[ \-]?$")
+
 _ACCOUNT_NUMBER = re.compile(
     rf"(?<![A-Za-z])(?:{_ACCOUNT})(?![A-Za-z])\.?\s*"
     rf"(?:(?:no|num|number)\b\.?|#)?\s*[:\-]?\s*"
-    rf"(?P<num>(?<!\d)\d(?:[ \-]?\d){{{ACCOUNT_DIGITS_MIN - 1},{ACCOUNT_DIGITS_MAX - 1}}}(?!\d))",
+    rf"(?P<num>(?<!\d)\d(?:{SEP}?\d){{{ACCOUNT_DIGITS_MIN - 1},{ACCOUNT_DIGITS_MAX - 1}}}(?!\d))",
     re.IGNORECASE)
 
 _CARD = re.compile(rf"(?<!\d)(?:{CARD_GROUPS}|{CARD_ALONE})(?!\d)")
@@ -81,6 +107,25 @@ _PLACEHOLDER = re.compile(r"\[(?:EMAIL|PHONE|CARD)_\d+\]")
 
 def _digit_count(s):
     return sum(ch.isdigit() for ch in s)
+
+
+def _find_budget_ranges(text):
+    """Return (start, end) of every budget range, so those stay visible."""
+    ranges = []
+    for m in _BUDGET_RANGE.finditer(text):
+        a = m.group("a").replace(",", "")
+        b = m.group("b").replace(",", "")
+        if not all(RANGE_MIN_DIGITS <= len(n) <= RANGE_MAX_DIGITS for n in (a, b)):
+            continue
+        if _PHONE_PREFIX_BEFORE.search(text[:m.start()]):
+            continue
+        looks_like_phone = (m.group("dash") is not None and len(a) == 5
+                            and len(b) == 5 and a[0] in "6789")
+        if (RANGE_PHONE_LOOKALIKE_NEEDS_ROUND_NUMBERS and looks_like_phone
+                and not (a.endswith("0") and b.endswith("0"))):
+            continue
+        ranges.append((m.start(), m.end()))
+    return ranges
 
 
 def _looks_like_budget(text, start, end):
@@ -98,15 +143,23 @@ def _looks_like_budget(text, start, end):
 def _find_hidden_spans(text):
     """Return a list of (start, end, kind) for everything to hide."""
     spans = []
+    ranges = _find_budget_ranges(text)
 
     def free(start, end):
         return all(end <= s or start >= e for s, e, _ in spans)
 
-    def add(start, end, kind, check_budget=True):
+    def add(start, end, kind, check_budget=True, respect_ranges=False):
         if not free(start, end):
             return
-        if check_budget and _looks_like_budget(text, start, end):
-            return
+        if check_budget:
+            if _looks_like_budget(text, start, end):
+                return
+            # Ranges only protect the loose rules (Indian phone, bare number).
+            # Cards and + numbers have clear digit counts, so a card written as
+            # 4111-1111-1111-1111 is never mistaken for a range.
+            if respect_ranges and any(start < r_end and end > r_start
+                                      for r_start, r_end in ranges):
+                return
         spans.append((start, end, kind))
 
     for m in EMAIL.finditer(text):
@@ -126,11 +179,11 @@ def _find_hidden_spans(text):
             add(m.start(), m.end(), "CARD")
 
     for m in _PHONE_INDIA.finditer(text):
-        add(m.start(), m.end(), "PHONE")
+        add(m.start(), m.end(), "PHONE", respect_ranges=True)
 
     for m in _BARE_LONG.finditer(text):
         small = len(m.group()) <= BARE_AS_PHONE_MAX_DIGITS
-        add(m.start(), m.end(), "PHONE" if small else "CARD")
+        add(m.start(), m.end(), "PHONE" if small else "CARD", respect_ranges=True)
 
     return sorted(spans)
 
