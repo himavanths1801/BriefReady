@@ -399,13 +399,13 @@ LIVE_ANSWER = {
 }
 
 
-def test_live_sample_through_the_api_gives_four_points_and_two_of_nine():
+def test_live_sample_through_the_api_gives_four_points_and_one_of_nine():
     client, fake = make_client(FakeAI({MAIN: LIVE_ANSWER}))
     body = post(client, LIVE_TEXT).json()
 
     assert len(fake.requests) == 1  # nothing was dropped, so no retry
     assert [(p["category"], p["status"]) for p in body["points"]] == [
-        ("goal", "unclear"), ("design", "confirmed"),
+        ("goal", "unclear"), ("design", "unclear"),
         ("deadline", "unclear"), ("budget", "confirmed"),
     ]
     assert [p["quote"] for p in body["points"]] == [
@@ -414,11 +414,11 @@ def test_live_sample_through_the_api_gives_four_points_and_two_of_nine():
         "and be done quickly",
         "Budget is around $500",
     ]
-    assert not any(p["category"] == "done" for p in body["points"])
+    assert not any(p["label"] == "good" for p in body["points"])
     assert body["dropped_count"] == 0
-    assert body["score"]["text"] == "2 of 9"
+    assert body["score"]["text"] == "1 of 9"
     assert body["score"]["colour"] == "red"
-    assert len(body["questions"]) == 7  # design and budget are the confirmed decisions
+    assert len(body["questions"]) == 8  # budget is the only confirmed decision
 
 
 def test_trimmed_quote_with_a_placeholder_is_restored_without_the_full_stop():

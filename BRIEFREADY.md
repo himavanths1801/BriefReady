@@ -86,7 +86,7 @@
 - Concrete limits and score thresholds chosen (6,000 characters, 10 requests per minute per IP, 40% and 75%).
 - Vague hits covered by an existing point's quote are skipped, so the same words do not make a second point.
 - Trailing punctuation is trimmed from displayed quotes.
-- Removed good, great and fresh from the vague word list, because they fire on greetings and everyday words.
+- Removed good, great and fresh from the vague word list because they fire on greetings and everyday words; added phrases such as look good and looks great instead.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.

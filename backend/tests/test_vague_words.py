@@ -3,7 +3,7 @@ from vague_words import VAGUE_WORDS, contains_vague_word, find_vague_hits
 
 
 def test_list_is_about_forty_words_and_categories_are_website_keys():
-    assert 35 <= len(VAGUE_WORDS) <= 45
+    assert 35 <= len(VAGUE_WORDS) <= 55
     valid = category_keys("website")
     assert all(cat in valid for _, cat in VAGUE_WORDS)
 
@@ -50,8 +50,7 @@ def test_contains_vague_word():
 
 def test_removed_words_are_not_in_the_list():
     words = {w for w, _ in VAGUE_WORDS}
-    assert not words & {"good", "great", "fresh"}
-    assert len(VAGUE_WORDS) == 38
+    assert not words & {"good", "great", "fresh"}  # no standalone entry
 
 
 def test_everyday_uses_of_removed_words_make_no_vague_point():
@@ -68,3 +67,28 @@ def test_high_quality_still_makes_a_done_point():
     assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
         ("done", "high quality", "unclear"),
     ]
+
+
+# ---- phrases that replace good and great ----
+
+def test_look_good_makes_a_design_point_unclear():
+    from points import review
+    text = "It should look good"
+    result = review([{"label": "Look", "category": "design", "quote": "It should look good"}],
+                    text, "website")
+    assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
+        ("design", "It should look good", "unclear"),
+    ]
+
+
+def test_the_new_phrases_are_found():
+    expected = {
+        "design": ["look good", "looks good", "look great", "looks great", "look nice",
+                   "looks nice", "good looking", "good-looking", "great looking",
+                   "great-looking"],
+        "done": ["good quality", "great quality"],
+    }
+    for category, phrases in expected.items():
+        for phrase in phrases:
+            hits = find_vague_hits(f"I want it to be {phrase} please", "website")
+            assert [(h["category"], h["quote"]) for h in hits] == [(category, phrase)], phrase

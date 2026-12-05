@@ -249,16 +249,15 @@ LIVE_POINTS = [
 ]
 
 
-def test_live_sample_gives_four_points_and_two_of_nine():
-    # "good" is not a vague word any more, so "It should look good" is Confirmed.
+def test_live_sample_gives_four_points_and_one_of_nine():
     result = review(LIVE_POINTS, LIVE_FILTERED, "website")
     assert result["dropped"] == []
     assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
         ("goal", "I need a modern website for my bakery", "unclear"),
-        ("design", "It should look good", "confirmed"),
+        ("design", "It should look good", "unclear"),
         ("deadline", "and be done quickly", "unclear"),
         ("budget", "Budget is around $500", "confirmed"),
     ]
-    assert "done" in {m["key"] for m in result["missing"]}
+    assert "good" not in [p["label"] for p in result["kept"]]
     score = clarivue_score(result["kept"], "website")
-    assert (score["text"], score["colour"]) == ("2 of 9", "red")
+    assert (score["text"], score["colour"]) == ("1 of 9", "red")
