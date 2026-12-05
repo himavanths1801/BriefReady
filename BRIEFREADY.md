@@ -73,6 +73,7 @@
 - Never invent facts, numbers, sources or results. If unsure, ask me.
 - Settings I may want to tweak (limits, model names, word lists, score thresholds) go in one commented block at the top of their file.
 - All code is new. Nothing from my earlier projects is reused. List every library used so it can go in the documentation.
+- Never make a live call to Gemini or Groq, or any network call that uses the real keys, unless I ask for it in that step. Tests always use the fake AI.
 
 ## Changes from the plan (keep this list current for the submission)
 - Curly and straight quotes and apostrophes count as equal in the quote check.
