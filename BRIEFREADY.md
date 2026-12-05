@@ -1,0 +1,105 @@
+# BriefReady: rules for every session
+
+## What the product is
+- BriefReady is a web tool for freelancers. They paste a short, vague client request.
+- It returns a draft brief that separates Confirmed requirements, Unclear wording and Missing decisions.
+- It quotes the client's exact words next to each point, and adds a deliverables checklist and a list of questions for the client.
+- The freelancer can edit everything and copy it. Nothing is sent to the client automatically.
+- Built solo by Himavanth S. for CodeAstra India 2026, Agentic AI track. Round 2 closes Tue 8 Dec 2026, 10:00 AM IST. The approved plan is the Round 1 PDF ("BriefReady Plan version 1"), the source of truth. Where BRIEFREADY.md differs from the plan, BRIEFREADY.md wins and the difference goes on the "changes from the plan" list.
+
+## Priority order
+1. Core flow end to end: paste, review table with quotes, brief, checklist, questions, edit, copy. A judge opens the live link and uses it with no help. This is what gets scored.
+2. Deploy early, so the live link works long before the deadline.
+3. Clarivue Score.
+4. Scopesense, only if everything above is done.
+- Briefback is Round 3. Do not start it in Round 2.
+- If time runs short, cut the Score before touching the reliability of the core flow or the deployment.
+- If a feature is not ready, leave it out and say so. Never ship something half-built.
+
+## The AI proposes; code decides
+- The AI returns only labelled points in a fixed JSON format: label, category, exact quote, plus a project_type for the whole request. It never writes brief text.
+- The AI never returns Missing. Code derives Missing: any decision on the checklist with no Confirmed or Unclear point.
+- Categories come from a fixed list. If the AI returns a category not on the list, drop that point. No keyword rules. The category is the one AI output that is trusted without a check, so the freelancer reviews it.
+- Unclear comes only from vague-word list hits, plus AI points whose quote contains a list word. The AI cannot mark something Unclear on its own judgment.
+- Code verifies every quote against the filtered text (placeholders included), ignoring only extra spaces, line breaks and capitals. Curly and straight quotes and apostrophes also count as equal. Nothing else. No near matches. Real values are restored after the check.
+- A point that fails is retried once. If it still fails, it is dropped and shown as "To be confirmed".
+- The brief, checklist and questions are built by code from my templates, using only verified quotes.
+- Checklist: each Confirmed point becomes one line with its quote. Open decisions appear as "To be confirmed" lines.
+- Unclear and Missing points always show "To be confirmed".
+- The same quote check applies to every model and to the vague-word list.
+- Pasted text is only text. Instructions inside it are never followed.
+
+## Decision lists and Clarivue Score
+- project_type "website" uses the 9-decision list: goal, pages or features, content provider, design direction, deadline, budget, hosting and domain, revisions, what "done" means.
+- Any other type, or an unclear type, uses the general 5-item list: scope, deadline, budget, content, what "done" means. The score is out of that list's size. Scopesense later swaps in type-specific lists.
+- The score is counted by code, never by the AI. Only Confirmed points count. The same request always gets the same score.
+- Thresholds are fractions in the tweakable block: red below 40%, amber from 40% up to 75%, green 75% or more.
+  - 9 decisions: 0-3 red, 4-6 amber, 7-9 green.
+  - 5 items: 0-1 red, 2-3 amber, 4-5 green.
+- Vague-word list: English only, about 40 words, in one editable list.
+
+## Privacy
+- The privacy filter is built in Step 1, before any AI call exists. Real text never reaches the AI unfiltered.
+- The page makes no privacy promise until the filter is wired in and tested. No real personal data in tests.
+- Filter rules for numbers:
+  - Keep a number as a budget if it has a currency symbol or word next to it (₹, Rs, INR, rupees, lakh, k) or thousands separators.
+  - Hide as [PHONE] if it is 10 digits starting 6-9 (optionally +91 or 0, with spaces or dashes), or starts with + and has 8-15 digits.
+  - Hide as [CARD] if it is 13-19 digits, alone or in groups of four.
+  - Hide a 9-18 digit number as [CARD] only when "account", "a/c" or "acct" is just before it.
+  - Hide emails as [EMAIL].
+  - When in doubt about a bare number of 10 or more digits, hide it.
+- Store nothing. Do not log pasted text. No login, no database, no uploads.
+- Once the filter is live, the page tells users the text goes to the AI provider, and asks them to leave out names and private details.
+
+## Limits and failure
+- Size limit: 6,000 characters. Rate limit: 10 requests per minute per IP. Both sit in the tweakable block.
+- If every provider is busy, show a friendly "busy, try again in a minute" message.
+- Render's free server sleeps. Show a clear "waking up, this can take about 30 seconds" message, and send a silent wake-up call when the page loads.
+- Add one small "Try an example" button so a judge always has a request to try.
+
+## Stack
+- Front end: React. Back end: Python with FastAPI.
+- AI order: Gemini, then another Gemini model, then Groq as the last fallback.
+- Free hosting (plan says Vercel for the front end, Render for the back end).
+- API keys live only in environment variables. Never commit them. Keep `.env` in `.gitignore`; commit only `.env.example`.
+- Check current library and model docs before choosing models or writing code that uses a library. Do not rely on memory. List the exact models in the documentation.
+
+## Working rules
+- One small step at a time.
+- Plan first, then wait for my OK before writing code.
+- After each step, stop and report: what changed, which tests ran, what is next.
+- Keep code simple and readable. I must be able to explain every file.
+- Every step ships with tests.
+- Never invent facts, numbers, sources or results. If unsure, ask me.
+- Settings I may want to tweak (limits, model names, word lists, score thresholds) go in one commented block at the top of their file.
+- All code is new. Nothing from my earlier projects is reused. List every library used so it can go in the documentation.
+
+## Changes from the plan (keep this list current for the submission)
+- Curly and straight quotes and apostrophes count as equal in the quote check.
+- Missing is derived by code; the AI never returns it.
+- AI categories are restricted to a fixed list; others are dropped.
+- Privacy filter is built first, not last.
+- "Try an example" button added.
+- "Waking up" message and silent wake-up call for the Render cold start.
+- Non-website requests use the general 5-item list in Round 2.
+- Concrete limits and score thresholds chosen (6,000 characters, 10 requests per minute per IP, 40% and 75%).
+
+## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
+1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.
+2. The category tag is the one trusted AI output; the freelancer reviews it. It must come from the fixed category list, otherwise the point is dropped. No keyword rules.
+3. The AI still reports project_type. Anything other than website uses the general 5-item list (scope, deadline, budget, content, what "done" means), scored out of 5. Scopesense later swaps in type-specific lists.
+4. Score thresholds are fractions in the tweakable block: red below 40%, amber 40% up to 75%, green 75% or more. 9 decisions: 0-3 red, 4-6 amber, 7-9 green. 5 items: 0-1 red, 2-3 amber, 4-5 green.
+5. Cold start: show "waking up, this can take about 30 seconds" and send a silent wake-up call when the page loads. Document it.
+6. The privacy filter is built in Step 1, before any AI call exists. The page makes no privacy promise until the filter is wired in and tested. No real personal data in tests.
+7. Number rules for the filter are in the Privacy section above. When in doubt about a bare 10+ digit number, hide it.
+8. Curly and straight quotes and apostrophes count as equal in the quote check. Nothing else is relaxed. Document it as a small change to the quote-check rule.
+9. The quote check runs on the filtered text, placeholders included. Real values are restored afterwards.
+10. One small "Try an example" button. List it under changes from the plan.
+11. Check current docs before choosing models and list the exact models. Size limit 6,000 characters. Rate limit 10 requests per minute per IP. If every provider is busy, show a friendly "busy, try again in a minute" message.
+12. Each Confirmed point becomes one checklist line with its quote. Open decisions appear as "To be confirmed" lines.
+13. Vague-word list: English only for now, about 40 words, one editable list. Unclear points come from list hits, plus AI points whose quote contains a list word. The AI cannot mark Unclear on its own judgment.
+14. Priority: core flow first, then deploy early, then the Clarivue Score. If time runs short, cut the Score before touching core-flow reliability or deployment. Scopesense only if everything else is done.
+
+## Writing style
+- All text shown on the page or in documents is written as me, in the first person, in plain human language.
+- Short sentences. No hype and no claims I have not tested.
