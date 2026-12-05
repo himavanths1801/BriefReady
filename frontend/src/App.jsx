@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { analyzeText, wakeUp } from './api.js'
+import Results from './Results.jsx'
 
 // ---------------------------------------------------------------------------
 // SETTINGS I MAY WANT TO TWEAK
@@ -74,29 +75,7 @@ export default function App() {
       {running && <p role="status">{slow ? WAKING_MESSAGE : READING_MESSAGE}</p>}
       {error && <p role="alert">{error}</p>}
 
-      {result && (
-        <section>
-          <h2>Result</h2>
-          <p>
-            Clarivue score: {result.score.text} ({result.score.colour})
-          </p>
-          <p>Project type: {result.project_type}</p>
-          <h3>Points</h3>
-          {result.points.length === 0 ? (
-            <p>No points found.</p>
-          ) : (
-            <ul>
-              {result.points.map((point, index) => (
-                <li key={index}>
-                  <strong>{point.label}</strong> · {point.category} · {point.status}
-                  <br />
-                  “{point.quote}”
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      {result && <Results result={result} />}
     </main>
   )
 }

@@ -31,3 +31,21 @@ ul {
 li {
   margin-bottom: 12px;
 }
+
+blockquote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid #999;
+  font-style: italic;
+}
+
+.colour-label {
+  border: 1px solid #999;
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 0.8em;
+}
+
+.block {
+  margin-bottom: 16px;
+}
