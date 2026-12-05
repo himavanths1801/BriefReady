@@ -1,0 +1,46 @@
+from checklists import category_keys
+from vague_words import VAGUE_WORDS, contains_vague_word, find_vague_hits
+
+
+def test_list_is_about_forty_words_and_categories_are_website_keys():
+    assert 35 <= len(VAGUE_WORDS) <= 45
+    valid = category_keys("website")
+    assert all(cat in valid for _, cat in VAGUE_WORDS)
+
+
+def test_hits_return_exact_words_from_original_text():
+    hits = find_vague_hits("Build a MODERN website QuIcKlY", "website")
+    found = {(h["category"], h["quote"]) for h in hits}
+    assert found == {("design", "MODERN"), ("deadline", "QuIcKlY")}
+
+
+def test_vague_word_not_in_text_does_not_appear():
+    hits = find_vague_hits("Build a website for my bakery", "website")
+    assert hits == []
+
+
+def test_word_inside_another_word_is_not_a_hit():
+    # "fast" must not match inside "breakfast"
+    assert find_vague_hits("A site for my breakfast cafe", "website") == []
+
+
+def test_phrase_hit():
+    hits = find_vague_hits("I need it as soon as possible, right away", "website")
+    quotes = {h["quote"] for h in hits}
+    assert "right away" in quotes
+
+
+def test_default_category_off_the_list_falls_back_to_scope():
+    hits = find_vague_hits("Build a modern logo", "logo")
+    assert hits == [{"word": "modern", "category": "scope", "quote": "modern"}]
+
+
+def test_default_category_on_the_list_is_kept_for_general_list():
+    hits = find_vague_hits("Need a logo asap and cheap", "logo")
+    cats = {h["word"]: h["category"] for h in hits}
+    assert cats == {"asap": "deadline", "cheap": "budget"}
+
+
+def test_contains_vague_word():
+    assert contains_vague_word("a clean look")
+    assert not contains_vague_word("five pages with a blog")

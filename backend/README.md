@@ -23,9 +23,16 @@ No network and no keys are needed for the tests.
 
 ## Run the server
 
-There is no server yet. Step 1 only has two pieces of plain Python:
+There is no server yet. Step 1 has two pieces of plain Python:
 
 - `quote_check.py`: checks that a quote really appears in the pasted text.
 - `privacy_filter.py`: hides emails, phones and card or account numbers, and restores them later.
+
+Step 2 adds more plain Python, still with no AI and no network:
+
+- `checklists.py`: the 9-decision website list and the 5-item general list.
+- `vague_words.py`: the editable vague-word list, and a finder for it.
+- `points.py`: checks the AI's points, sets Confirmed or Unclear, and derives Missing.
+- `score.py`: the Clarivue Score and its colour.
 
 The command to start the server will be added here when it exists.
