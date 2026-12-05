@@ -1,49 +1,52 @@
 # BriefReady
 
-BriefReady is a web tool for freelancers. I paste a short, vague client request. It returns a draft brief that separates what is confirmed, what is unclear and what is missing. The rules are in `BRIEFREADY.md`.
+Turn a vague client request into a clear project brief.
 
-- `backend/`: Python and FastAPI. More detail in `backend/README.md`.
-- `frontend/`: React and Vite.
+I'm Himavanth, and this is my entry for CodeAstra India 2026 (Agentic AI track), team Lone Quill. I built it alone.
 
-## Run it on my machine
+## The problem
 
-I need two PowerShell windows. Put my API keys in `backend/.env` first (copy `backend/.env.example`).
+A freelancer gets a message like "I need a modern website, done quickly, and not too expensive." It sounds like a brief, but it isn't one. Modern in what way? Quickly by when? How much is not too expensive? Those questions usually come up halfway through the project, when changing things already costs time and money. I wanted a tool that shows those gaps on day one.
 
-Back end, from `backend/`. It runs on port 8001:
+## What it does
 
-```powershell
-python -m uvicorn main:app --reload --port 8001
-```
+I paste the client's message into BriefReady and get back:
 
-Front end, from `frontend/`:
+- a draft brief in three groups: what the client confirmed, what is unclear, and what they never mentioned
+- the client's own words, quoted next to each point
+- a checklist of what I need to deliver
+- a list of questions I can send back to the client
+- a Clarivue Score, which shows how many checklist items are actually settled
 
-```powershell
-npm install
-npm run dev
-```
+Live link: coming soon.
 
-Then I open http://localhost:5173 in the browser. I use `localhost`, not `127.0.0.1`, because `localhost:5173` is the address the back end allows (`ALLOWED_ORIGINS`).
+## The part I care about most
 
-The front end finds the back end at `http://127.0.0.1:8001`. To change that, copy `frontend/.env.example` to `frontend/.env` and edit `VITE_API_URL`. The real `.env` files are never committed.
+I don't trust the AI to quote people accurately, so my code checks it. The AI reads the message and suggests points with quotes. Then my code looks for each quote in what the client actually wrote. If the words aren't there, the point is thrown away. The brief, the checklist and the questions are built from templates using only the quotes that passed. So everything in the brief traces back to something the client really said.
 
-## Run the tests
+I also keep a list of vague words, like "modern", "quickly" and "cheap". When one shows up, the point is marked Unclear, even if the AI sounded sure. What's Missing is worked out by code too. If the client never mentioned a deadline, the deadline is Missing.
 
-Front end, from `frontend/`:
+## Privacy
 
-```powershell
-npm test
-```
+Before the text goes to the AI, emails, phone numbers and card numbers are replaced with placeholders, and they're put back afterwards. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so I wouldn't paste anything I wouldn't want shared. I don't store the text, and it is never written to my server logs.
+
+## What I used
+
+Python and FastAPI on the back end, React and Vite on the front end. I call Gemini and Groq with plain HTTP requests. There is no login and no database. I host it on free plans, so the first request after a quiet spell can take up to 30 seconds while the server wakes up. The page says so while you wait.
+
+## Run it yourself
+
+I need two terminal windows. First I copy `backend/.env.example` to `backend/.env` and add my API keys.
 
 Back end, from `backend/`:
 
-```powershell
-python -m pytest
-```
+    python -m uvicorn main:app --reload --port 8001
 
-Neither needs a network or a key.
+Front end, from `frontend/`:
 
-## Build the front end
+    npm install
+    npm run dev
 
-```powershell
-npm run build
-```
+Then I open http://localhost:5173. I use `localhost` and not `127.0.0.1`, because that is the only address the back end allows.
+
+To run the tests, I use `python -m pytest` in `backend/` and `npm test` in `frontend/`. Neither needs a network or a key.
