@@ -1,0 +1,380 @@
+import json
+import logging
+
+import pytest
+from fastapi.testclient import TestClient
+
+import main
+import pipeline
+from fake_ai import FALLBACK, GROQ, KEYS, MAIN, FakeAI, gemini_reply, status
+from rate_limit import RateLimiter
+
+EMAIL = "test.person@example.com"
+PHONE = "98765 43210"
+TEXT = (
+    f"Hi, I need a modern website for my bakery. My budget is Rs 40,000. "
+    f"You can reach me at {EMAIL} or on {PHONE}."
+)
+
+FIRST = {
+    "project_type": "website",
+    "points": [
+        {"label": "Look", "category": "design", "quote": "a modern website"},
+        {"label": "Money", "category": "budget", "quote": "Rs 40,000"},
+        {"label": "Email", "category": "goal", "quote": "[EMAIL_1]"},
+        {"label": "Phone", "category": "pages_features", "quote": "[PHONE_1]"},
+    ],
+}
+
+
+def make_client(fake=None, **kwargs):
+    fake = fake or FakeAI({MAIN: FIRST})
+    app = main.create_app(
+        allowed_origins=["http://localhost:5173"], ai_client=fake.client(),
+        env=KEYS, **kwargs)
+    return TestClient(app), fake
+
+
+def post(client, text=TEXT, **kwargs):
+    return client.post("/api/analyze", json={"text": text}, **kwargs)
+
+
+def two_pass(first, retry):
+    """A fake model that gives one answer, then another on the second pass."""
+    def handler(request):
+        system = json.loads(request.content)["systemInstruction"]["parts"][0]["text"]
+        return gemini_reply(retry if "second pass" in system else first)
+    return handler
+
+
+def retry_calls(fake):
+    return [r for r in fake.requests
+            if "second pass" in json.loads(r.content)["systemInstruction"]["parts"][0]["text"]]
+
+
+# ---- health ----
+
+def test_health_returns_ok():
+    client, _ = make_client()
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+# ---- full request ----
+
+def test_full_request_returns_the_expected_shape():
+    client, _ = make_client()
+    response = post(client)
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {
+        "project_type", "provider_used", "points", "dropped_count", "missing",
+        "score", "brief", "checklist", "questions", "text",
+    }
+    assert body["project_type"] == "website"
+    assert body["provider_used"] == f"gemini/{MAIN}"
+    assert body["dropped_count"] == 0
+    assert set(body["score"]) == {"n", "m", "text", "colour"}
+    assert body["score"]["m"] == 9
+    assert set(body["text"]) == {"brief", "checklist", "questions"}
+    assert all(set(p) == {"label", "category", "quote", "status"} for p in body["points"])
+    assert len(body["brief"]) == 9
+
+
+def test_private_details_never_reach_the_ai_but_are_restored_in_the_output():
+    client, fake = make_client()
+    body = post(client).json()
+
+    assert fake.requests
+    for request in fake.requests:
+        sent = request.content.decode()
+        assert EMAIL not in sent
+        assert "98765" not in sent
+        assert "43210" not in sent
+        assert "[EMAIL_1]" in sent and "[PHONE_1]" in sent
+
+    quotes = {p["quote"] for p in body["points"]}
+    assert EMAIL in quotes and PHONE in quotes
+    everything = json.dumps(body)
+    assert "[EMAIL_1]" not in everything and "[PHONE_1]" not in everything
+    assert EMAIL in body["text"]["brief"] and PHONE in body["text"]["brief"]
+    assert EMAIL in body["text"]["checklist"]
+    brief_goal = next(e for e in body["brief"] if e["key"] == "goal")
+    assert EMAIL in brief_goal["text"] and EMAIL in brief_goal["quotes"]
+
+
+# ---- the retry ----
+
+BAD_FIRST = {
+    "project_type": "website",
+    "points": [
+        {"label": "Look", "category": "design", "quote": "a modern website"},
+        {"label": "Money", "category": "budget", "quote": "forty thousand rupees"},
+    ],
+}
+
+
+def test_a_dropped_point_triggers_exactly_one_retry_call():
+    retry = {"points": [{"label": "Money", "category": "budget", "quote": "Rs 40,000"}]}
+    fake = FakeAI({MAIN: two_pass(BAD_FIRST, retry)})
+    client, _ = make_client(fake)
+    body = post(client).json()
+    assert len(fake.requests) == 2
+    assert len(retry_calls(fake)) == 1
+    assert body["dropped_count"] == 0
+    assert "Rs 40,000" in {p["quote"] for p in body["points"]}
+
+
+def test_a_point_that_still_fails_stays_dropped_and_there_is_no_second_retry():
+    retry = {"points": [{"label": "Money", "category": "budget", "quote": "40 thousand"}]}
+    fake = FakeAI({MAIN: two_pass(BAD_FIRST, retry)})
+    client, _ = make_client(fake)
+    body = post(client).json()
+    assert len(fake.requests) == 2
+    assert body["dropped_count"] == 1
+    budget = next(e for e in body["brief"] if e["key"] == "budget")
+    assert budget["text"] == "Budget: To be confirmed"
+
+
+def test_no_retry_when_nothing_was_dropped():
+    client, fake = make_client()
+    post(client)
+    assert len(fake.requests) == 1
+
+
+def test_retry_is_skipped_when_the_first_ai_call_was_slow():
+    retry = {"points": [{"label": "Money", "category": "budget", "quote": "Rs 40,000"}]}
+    fake = FakeAI({MAIN: two_pass(BAD_FIRST, retry)})
+    times = iter([0.0, 31.0])  # the first AI call "took" 31 seconds
+    client, _ = make_client(fake, clock=lambda: next(times))
+    body = post(client).json()
+    assert len(fake.requests) == 1
+    assert body["dropped_count"] == 1
+
+
+def test_retry_still_happens_when_the_first_call_was_just_fast_enough():
+    retry = {"points": [{"label": "Money", "category": "budget", "quote": "Rs 40,000"}]}
+    fake = FakeAI({MAIN: two_pass(BAD_FIRST, retry)})
+    times = iter([0.0, 30.0])
+    client, _ = make_client(fake, clock=lambda: next(times))
+    post(client)
+    assert len(fake.requests) == 2
+
+
+# ---- input errors ----
+
+def error_of(response):
+    body = response.json()
+    assert set(body) == {"error", "message"}
+    return body["error"]
+
+
+@pytest.mark.parametrize("text", ["", "   \n\t "])
+def test_empty_text_is_a_400(text):
+    client, fake = make_client()
+    response = post(client, text)
+    assert response.status_code == 400
+    assert error_of(response) == "empty_text"
+    assert "paste" in response.json()["message"].lower()
+    assert fake.requests == []
+
+
+def test_text_over_the_limit_is_a_400():
+    client, fake = make_client()
+    response = post(client, "a" * (main.MAX_CHARS + 1))
+    assert response.status_code == 400
+    assert error_of(response) == "text_too_long"
+    assert "6,000" in response.json()["message"]
+    assert fake.requests == []
+
+
+def test_text_exactly_at_the_limit_is_accepted():
+    client, _ = make_client()
+    assert post(client, "a" * main.MAX_CHARS).status_code == 200
+
+
+def test_huge_body_is_refused_before_reading():
+    client, fake = make_client()
+    response = post(client, "a" * (main.MAX_BODY_BYTES + 10))
+    assert response.status_code == 400
+    assert error_of(response) == "text_too_long"
+
+
+@pytest.mark.parametrize("payload", [
+    {"nope": "SECRET-INPUT-1"}, {"text": 123, "x": "SECRET-INPUT-2"},
+    ["SECRET-INPUT-3"], "SECRET-INPUT-4", None,
+])
+def test_wrong_shapes_are_a_400_that_does_not_echo_the_input(payload):
+    client, _ = make_client()
+    response = client.post("/api/analyze", json=payload)
+    assert response.status_code == 400
+    assert error_of(response) == "invalid_request"
+    assert "SECRET-INPUT" not in response.text
+
+
+def test_body_that_is_not_json_is_a_400():
+    client, _ = make_client()
+    response = client.post("/api/analyze", content=b"not json SECRET-INPUT",
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 400
+    assert error_of(response) == "invalid_request"
+    assert "SECRET-INPUT" not in response.text
+
+
+# ---- rate limits ----
+
+def test_eleventh_request_in_a_minute_is_a_429():
+    client, _ = make_client()
+    for _ in range(10):
+        assert post(client, "").status_code == 400
+    response = post(client, "")
+    assert response.status_code == 429
+    assert error_of(response) == "rate_limited"
+    assert response.json()["message"] == main.MESSAGES["rate_limited"]
+    assert response.headers["retry-after"] == "60"
+
+
+def test_health_is_not_rate_limited():
+    client, _ = make_client()
+    for _ in range(80):
+        assert client.get("/api/health").status_code == 200
+
+
+def test_other_ips_are_not_affected_and_the_first_forwarded_value_is_used():
+    client, _ = make_client()
+    headers = {"X-Forwarded-For": "1.1.1.1, 10.0.0.9"}
+    for _ in range(10):
+        assert post(client, "", headers=headers).status_code == 400
+    assert post(client, "", headers=headers).status_code == 429
+    # same first value, different proxy after it: still the same caller
+    assert post(client, "", headers={"X-Forwarded-For": "1.1.1.1, 10.0.0.77"}).status_code == 429
+    # a different caller is fine
+    assert post(client, "", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 400
+
+
+def test_global_limit_gives_the_same_429():
+    client, _ = make_client()
+    for i in range(main.GLOBAL_RATE_LIMIT):
+        response = post(client, "", headers={"X-Forwarded-For": f"10.1.0.{i}"})
+        assert response.status_code == 400
+    response = post(client, "", headers={"X-Forwarded-For": "10.2.0.1"})
+    assert response.status_code == 429
+    assert error_of(response) == "rate_limited"
+    assert response.json()["message"] == main.MESSAGES["rate_limited"]
+
+
+def test_requests_work_again_after_the_window():
+    now = [1000.0]
+    limiter = RateLimiter(10, 60, 60, clock=lambda: now[0])
+    client, _ = make_client(limiter=limiter)
+    for _ in range(10):
+        post(client, "")
+    assert post(client, "").status_code == 429
+    now[0] += 61
+    assert post(client, "").status_code == 400
+
+
+# ---- AI trouble ----
+
+def test_all_providers_failing_gives_the_friendly_503():
+    fake = FakeAI({MAIN: status(429), FALLBACK: status(500), GROQ: status(503)})
+    client, _ = make_client(fake)
+    response = post(client)
+    assert response.status_code == 503
+    assert error_of(response) == "ai_busy"
+    assert response.json()["message"] == (
+        "The AI service is busy right now. Please try again in a minute.")
+    for secret in (*KEYS.values(), EMAIL, "98765", "bakery"):
+        assert secret not in response.text
+
+
+def test_unexpected_error_gives_a_500_without_the_text(monkeypatch):
+    def boom(text, **kwargs):
+        raise RuntimeError(f"exploded while reading: {text}")
+    monkeypatch.setattr(pipeline, "analyze", boom)
+    client, _ = make_client()
+    response = post(client, "SECRET-TEXT-XYZ")
+    assert response.status_code == 500
+    assert error_of(response) == "server_error"
+    assert "SECRET-TEXT-XYZ" not in response.text
+    assert "Traceback" not in response.text
+
+
+# ---- privacy in logs ----
+
+def test_pasted_text_never_appears_in_logs_or_output(caplog, capsys, monkeypatch):
+    marker = "UNIQUE-MARKER-bakery-4471"
+    text = f"{TEXT} {marker}"
+    caplog.set_level(logging.DEBUG)
+
+    # success
+    client, _ = make_client(FakeAI({MAIN: FIRST}))
+    post(client, text)
+    # 400s
+    post(client, "")
+    client.post("/api/analyze", json={"text": 5, "other": marker})
+    # 503
+    busy = FakeAI({MAIN: status(500), FALLBACK: status(500), GROQ: status(500)})
+    busy_client, _ = make_client(busy)
+    post(busy_client, text)
+    # 500, with an error message that holds the text
+    def boom(t, **kwargs):
+        raise RuntimeError(t)
+    monkeypatch.setattr(pipeline, "analyze", boom)
+    boom_client, _ = make_client()
+    assert post(boom_client, text).status_code == 500
+
+    out = capsys.readouterr()
+    assert marker not in caplog.text
+    assert marker not in out.out and marker not in out.err
+    assert EMAIL not in caplog.text
+    # the 500 was logged, but only by the kind of error
+    assert "analyze failed: RuntimeError" in caplog.text
+
+
+# ---- CORS ----
+
+def test_only_the_listed_origin_is_allowed():
+    client, _ = make_client()
+    ok = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:5173"
+    other = client.get("/api/health", headers={"Origin": "http://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_preflight_for_the_listed_origin_only():
+    client, _ = make_client()
+    ask = {"Access-Control-Request-Method": "POST",
+           "Access-Control-Request-Headers": "content-type"}
+    ok = client.options("/api/analyze", headers={"Origin": "http://localhost:5173", **ask})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == "http://localhost:5173"
+    bad = client.options("/api/analyze", headers={"Origin": "http://evil.example", **ask})
+    assert bad.status_code == 400
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_allowed_origins_come_from_the_environment(monkeypatch):
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    assert main.read_allowed_origins() == ["http://localhost:5173"]
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://a.example, https://b.example ,")
+    assert main.read_allowed_origins() == ["https://a.example", "https://b.example"]
+    monkeypatch.setenv("ALLOWED_ORIGINS", "  ")
+    assert main.read_allowed_origins() == ["http://localhost:5173"]
+
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://a.example,https://b.example")
+    app = main.create_app(ai_client=FakeAI().client(), env=KEYS)
+    client = TestClient(app)
+    for origin in ("https://a.example", "https://b.example"):
+        response = client.get("/api/health", headers={"Origin": origin})
+        assert response.headers["access-control-allow-origin"] == origin
+    other = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_settings_have_the_agreed_values():
+    assert main.MAX_CHARS == 6000
+    assert main.RATE_LIMIT_PER_IP == 10
+    assert main.GLOBAL_RATE_LIMIT == 60
+    assert main.RETRY_SKIP_AFTER_SECONDS == 30

@@ -52,4 +52,18 @@ Run the live check from this folder, after putting my keys in `.env`:
 python scripts/live_check.py
 ```
 
-The command to start the server will be added here when it exists.
+Step 5 adds the web API:
+
+- `main.py`: the FastAPI app with `GET /api/health` and `POST /api/analyze`. The limits are in one block at the top.
+- `pipeline.py`: the whole analyze pipeline, in order.
+- `rate_limit.py`: a simple in-memory rate limiter.
+
+## Run the server
+
+From this folder, with my keys in `.env`:
+
+```powershell
+uvicorn main:app --reload
+```
+
+The API is then at http://127.0.0.1:8000. `ALLOWED_ORIGINS` in `.env` lists the page addresses that may call it.

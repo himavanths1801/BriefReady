@@ -1,0 +1,79 @@
+"""The analyze pipeline: pasted text in, finished result out.
+
+Order:
+  a. privacy filter: hide private details, keep the mapping
+  b. ask the AI for points (on the filtered text only)
+  c. check the points; if some failed the quote check, one retry
+  d. add vague-word points, find Missing, build brief/checklist/questions,
+     the copy text and the Clarivue Score
+  e. put the real values back in every string
+
+Nothing here logs or stores the text.
+"""
+
+import time
+
+import ai_read
+import builders
+import points
+import privacy_filter
+import score
+
+
+def _restore_all(value, mapping):
+    """Put real values back into every string, however deeply nested."""
+    if isinstance(value, str):
+        return privacy_filter.restore(value, mapping)
+    if isinstance(value, list):
+        return [_restore_all(v, mapping) for v in value]
+    if isinstance(value, dict):
+        return {k: _restore_all(v, mapping) for k, v in value.items()}
+    return value
+
+
+def analyze(text, client=None, env=None, clock=time.monotonic, retry_skip_after=None):
+    """Run the whole pipeline. Return the response dictionary.
+
+    Raises providers.AllProvidersFailed if every AI provider fails.
+
+    client, env: for tests (a fake AI). clock: for tests.
+    retry_skip_after: if the first AI call took longer than this many
+    seconds, skip the retry and leave the failed points dropped.
+    """
+    # a. privacy filter
+    filtered, mapping = privacy_filter.hide(text)
+
+    # b. the AI call (timed, to decide about the retry)
+    started = clock()
+    answer = ai_read.read_request(filtered, client=client, env=env)
+    took = clock() - started
+    project_type = answer["project_type"]
+
+    # c. quote check, then at most one retry
+    kept, dropped = points.verify_points(answer["points"], filtered, project_type)
+    recovered = []
+    retry_allowed = retry_skip_after is None or took <= retry_skip_after
+    if dropped and retry_allowed:
+        retried = ai_read.retry_dropped(dropped, filtered, client=client, env=env)
+        recovered, _ = points.verify_points(retried, filtered, project_type)
+
+    # d. statuses, Missing, builders, score
+    result = points.review(kept + recovered, filtered, project_type)
+    brief = builders.build_brief(result, project_type)
+    checklist = builders.build_checklist(result, project_type)
+    questions = builders.build_questions(result, project_type)
+    response = {
+        "project_type": project_type,
+        "provider_used": answer["provider_used"],
+        "points": result["kept"],
+        "dropped_count": len(dropped) - len(recovered) + len(result["dropped"]),
+        "missing": result["missing"],
+        "score": score.clarivue_score(result["kept"], project_type),
+        "brief": brief,
+        "checklist": checklist,
+        "questions": questions,
+        "text": builders.to_text(brief, checklist, questions),
+    }
+
+    # e. put the real values back
+    return _restore_all(response, mapping)
