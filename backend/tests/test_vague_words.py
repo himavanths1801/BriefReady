@@ -44,3 +44,27 @@ def test_default_category_on_the_list_is_kept_for_general_list():
 def test_contains_vague_word():
     assert contains_vague_word("a clean look")
     assert not contains_vague_word("five pages with a blog")
+
+
+# ---- good, great and fresh are not vague words ----
+
+def test_removed_words_are_not_in_the_list():
+    words = {w for w, _ in VAGUE_WORDS}
+    assert not words & {"good", "great", "fresh"}
+    assert len(VAGUE_WORDS) == 38
+
+
+def test_everyday_uses_of_removed_words_make_no_vague_point():
+    from points import review
+    for text in ("Good morning, I need a website", "Great to meet you", "fresh bread"):
+        assert find_vague_hits(text, "website") == [], text
+        result = review([], text, "website")
+        assert result["kept"] == [], text
+
+
+def test_high_quality_still_makes_a_done_point():
+    from points import review
+    result = review([], "I want high quality work", "website")
+    assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
+        ("done", "high quality", "unclear"),
+    ]

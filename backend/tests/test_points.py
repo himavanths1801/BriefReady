@@ -153,12 +153,12 @@ def test_modern_logo_gives_unclear_scope_hit():
 # ---- overlap rule: a vague word inside a kept quote is already covered ----
 
 def test_vague_word_inside_a_kept_quote_does_not_make_a_second_point():
-    text = "It should look good"
-    result = review([point("Look", "design", "It should look good")], text, "website")
+    text = "It should look high quality"
+    result = review([point("Look", "design", "It should look high quality")], text, "website")
     assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
-        ("design", "It should look good", "unclear"),
+        ("design", "It should look high quality", "unclear"),
     ]
-    # the hit "good" would have gone to "done"; the existing point covers it
+    # the hit "high quality" would have gone to "done"; the existing point covers it
     assert "done" in {m["key"] for m in result["missing"]}
 
 
@@ -249,15 +249,16 @@ LIVE_POINTS = [
 ]
 
 
-def test_live_sample_gives_four_points_and_one_of_nine():
+def test_live_sample_gives_four_points_and_two_of_nine():
+    # "good" is not a vague word any more, so "It should look good" is Confirmed.
     result = review(LIVE_POINTS, LIVE_FILTERED, "website")
     assert result["dropped"] == []
     assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
         ("goal", "I need a modern website for my bakery", "unclear"),
-        ("design", "It should look good", "unclear"),
+        ("design", "It should look good", "confirmed"),
         ("deadline", "and be done quickly", "unclear"),
         ("budget", "Budget is around $500", "confirmed"),
     ]
-    assert "good" not in [p["label"] for p in result["kept"]]
+    assert "done" in {m["key"] for m in result["missing"]}
     score = clarivue_score(result["kept"], "website")
-    assert (score["text"], score["colour"]) == ("1 of 9", "red")
+    assert (score["text"], score["colour"]) == ("2 of 9", "red")

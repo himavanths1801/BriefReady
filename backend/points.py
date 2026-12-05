@@ -97,8 +97,8 @@ def add_vague_points(kept, text, project_type):
       - the hit's words lie inside the quote of a point that is already
         kept, in any category. That point already covers the sentence, and
         a second point for the same words would only repeat it. (For
-        example, the point "It should look good" already covers the vague
-        word "good".)
+        example, the point "Keep it cheap and simple" already covers the
+        vague word "cheap".)
 
     Returns a new list. The kept points are not changed.
     """

@@ -28,7 +28,6 @@ VAGUE_WORDS = [
     ("attractive", "design"),
     ("beautiful", "design"),
     ("stylish", "design"),
-    ("fresh", "design"),
     ("catchy", "design"),
     ("eye-catching", "design"),
     ("user-friendly", "design"),
@@ -60,8 +59,6 @@ VAGUE_WORDS = [
     # content
     ("stuff", "content"),
     # what "done" means
-    ("good", "done"),
-    ("great", "done"),
     ("high quality", "done"),
     # revisions
     ("unlimited", "revisions"),
