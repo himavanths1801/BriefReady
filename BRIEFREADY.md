@@ -36,7 +36,7 @@
 - Thresholds are fractions in the tweakable block: red below 40%, amber from 40% up to 75%, green 75% or more.
   - 9 decisions: 0-3 red, 4-6 amber, 7-9 green.
   - 5 items: 0-1 red, 2-3 amber, 4-5 green.
-- Vague-word list: English only, about 40 words, in one editable list.
+- Vague-word list: English only, about 50 words, in one editable list.
 
 ## Privacy
 - The privacy filter is built in Step 1, before any AI call exists. Real text never reaches the AI unfiltered.
@@ -101,7 +101,7 @@
 10. One small "Try an example" button. List it under changes from the plan.
 11. Check current docs before choosing models and list the exact models. Size limit 6,000 characters. Rate limit 10 requests per minute per IP. If every provider is busy, show a friendly "busy, try again in a minute" message.
 12. Each Confirmed point becomes one checklist line with its quote. Open decisions appear as "To be confirmed" lines.
-13. Vague-word list: English only for now, about 40 words, one editable list. Unclear points come from list hits, plus AI points whose quote contains a list word. The AI cannot mark Unclear on its own judgment.
+13. Vague-word list: English only for now, about 50 words, one editable list. Unclear points come from list hits, plus AI points whose quote contains a list word. The AI cannot mark Unclear on its own judgment.
 14. Priority: core flow first, then deploy early, then the Clarivue Score. If time runs short, cut the Score before touching core-flow reliability or deployment. Scopesense only if everything else is done.
 
 ## Writing style
