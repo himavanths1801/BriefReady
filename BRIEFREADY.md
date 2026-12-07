@@ -87,6 +87,9 @@
 - A vague hit covered by an existing point's quote is skipped only when it has the same category. A hit with a different category gets its own Unclear point, so each idea has its own question.
 - Trailing punctuation is trimmed from displayed quotes.
 - Removed good, great and fresh from the vague word list because they fire on greetings and everyday words; added phrases such as look good and looks great instead.
+- Verified quotes are marked inside the pasted text and beside each point, not only listed in groups. Confirmed is aqua with a solid underline, Unclear is lilac with a dashed underline.
+- The front end was restyled from a written style guide, with a 760px column, high-contrast colours and a phone layout.
+- Tested on six real public freelance posts. Known limits are listed in the README.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.

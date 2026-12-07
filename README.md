@@ -45,7 +45,7 @@ Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and G
 
 ## Tested on real posts
 
-On 7 December 2026 I ran four real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9 and 2 of 5. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: vague words are judged without context (for example "fast-loading" can be read as a deadline), a request for a timeline estimate can be read as a deadline, optional wording can count as Confirmed, and details behind a link are not read. Check the draft before sending anything to a client.
+On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: vague words are judged without context (for example "fast-loading" can be read as a deadline), a request for a timeline estimate can be read as a deadline, optional wording and a budget with no figure can count as Confirmed, style words on non-website requests get no question, and details behind a link are not read. Check the draft before sending anything to a client.
 
 ## Run it locally
 
