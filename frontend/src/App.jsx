@@ -22,6 +22,9 @@ export default function App() {
   const [running, setRunning] = useState(false)
   const [slow, setSlow] = useState(false)
   const [result, setResult] = useState(null)
+  // The text that was analyzed, kept when the analysis succeeds, so editing
+  // the box afterwards does not change the marked card.
+  const [analyzedText, setAnalyzedText] = useState('')
   const [error, setError] = useState('')
   const slowTimer = useRef(null)
 
@@ -40,6 +43,7 @@ export default function App() {
   // Remove the old result, the edited text, any error and the waking-up message.
   function clearOutput() {
     setResult(null)
+    setAnalyzedText('')
     setError('')
     setSlow(false)
   }
@@ -61,8 +65,11 @@ export default function App() {
     setRunning(true)
     clearOutput()
     slowTimer.current = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
+    const sent = text
     try {
-      setResult(await analyzeText(text))
+      const data = await analyzeText(sent)
+      setResult(data)
+      setAnalyzedText(sent)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -172,7 +179,7 @@ export default function App() {
         </div>
       )}
 
-      {result && <Results result={result} />}
+      {result && <Results result={result} analyzedText={analyzedText} />}
 
       <footer className="site-footer">
         Built for CodeAstra India 2026 ·{' '}

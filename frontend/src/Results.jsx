@@ -4,6 +4,7 @@ import {
   buildCopyAll,
   categoryName,
   groupPoints,
+  markQuotes,
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
@@ -46,7 +47,9 @@ function PointGroup({ kind, title, icon, points, brief }) {
               <span className="point-category">
                 ({categoryName(point.category, brief)})
               </span>
-              <blockquote>“{point.quote}”</blockquote>
+              <blockquote>
+                “<span className={`mark-${kind}`}>{point.quote}</span>”
+              </blockquote>
             </li>
           ))}
         </ul>
@@ -83,7 +86,7 @@ function DraftTextarea({ id, value, onChange }) {
 // Shows one finished result. The three text blocks can be edited. The edits
 // live only in this component. When a new request starts, App removes this
 // component, so the old result and the edits are gone.
-export default function Results({ result }) {
+export default function Results({ result, analyzedText }) {
   const [blocks, setBlocks] = useState(() => blocksFromResult(result))
   // Which button was pressed last, and what happened: { target, status }
   const [copyState, setCopyState] = useState(null)
@@ -156,8 +159,32 @@ export default function Results({ result }) {
         </div>
       </div>
 
-      {/* Step 8b: the "Your request, with quotes marked" card goes here. */}
-      <div className="marked-request-slot" />
+      <div className="marked-request-slot">
+        {analyzedText && (
+          <>
+            <h2 className="section-heading">Your request, with quotes marked</h2>
+            <p className="quote-legend">
+              <span>
+                <span className="mark-confirmed">Confirmed</span> said clearly
+              </span>
+              <span>
+                <span className="mark-unclear">Unclear</span> said, but vague
+              </span>
+            </p>
+            <div className="marked-card">
+              {markQuotes(analyzedText, result.points).map((piece, index) =>
+                piece.kind ? (
+                  <span key={index} className={`mark-${piece.kind}`}>
+                    {piece.text}
+                  </span>
+                ) : (
+                  piece.text
+                ),
+              )}
+            </div>
+          </>
+        )}
+      </div>
 
       <h2 className="section-heading">What the client said</h2>
       <div className="point-groups">

@@ -12,6 +12,110 @@ export function groupPoints(points) {
   return groups
 }
 
+// ---------------------------------------------------------------------------
+// Marking the quotes inside the analyzed text.
+//
+// This mirrors the rule in backend/quote_check.py, so the page marks the same
+// place the back end verified. Both texts are tidied the same small ways:
+//   1. a run of spaces, tabs and line breaks counts as one space
+//   2. capitals count as lowercase
+//   3. curly quotes and apostrophes count as straight ones
+// A quote must also start and end at the edge of a word, so "site" is not
+// found inside "website". If a quote appears more than once, the first
+// place is marked. Nothing else is relaxed, and no regex is used.
+// ---------------------------------------------------------------------------
+const CURLY_TO_STRAIGHT = {
+  '‘': "'",
+  '’': "'",
+  '“': '"',
+  '”': '"',
+}
+
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
+
+// Tidy a text. Returns the tidy text and, for each tidy character, where it
+// came from in the original text.
+function tidy(text) {
+  let chars = ''
+  const positions = []
+  let inSpaceRun = false
+  for (let i = 0; i < text.length; i++) {
+    let ch = text[i]
+    if (/\s/.test(ch)) {
+      if (!inSpaceRun) {
+        chars += ' '
+        positions.push(i)
+        inSpaceRun = true
+      }
+      continue
+    }
+    inSpaceRun = false
+    ch = CURLY_TO_STRAIGHT[ch] ?? ch
+    for (const small of ch.toLowerCase()) {
+      chars += small
+      positions.push(i)
+    }
+  }
+  return { chars, positions }
+}
+
+function atWordEdge(chars, start, end) {
+  if (LETTER_OR_DIGIT.test(chars[start]) && start > 0 && LETTER_OR_DIGIT.test(chars[start - 1])) {
+    return false
+  }
+  if (LETTER_OR_DIGIT.test(chars[end - 1]) && end < chars.length && LETTER_OR_DIGIT.test(chars[end])) {
+    return false
+  }
+  return true
+}
+
+// Where the quote sits in the original text: [start, end) or null.
+function findRange(quote, tidyText) {
+  if (typeof quote !== 'string') return null
+  const wanted = tidy(quote).chars.trim()
+  if (!wanted) return null
+  let start = tidyText.chars.indexOf(wanted)
+  while (start !== -1) {
+    const end = start + wanted.length
+    if (atWordEdge(tidyText.chars, start, end)) {
+      return [tidyText.positions[start], tidyText.positions[end - 1] + 1]
+    }
+    start = tidyText.chars.indexOf(wanted, start + 1)
+  }
+  return null
+}
+
+// Cut the analyzed text into pieces: [{ text, kind }], kind is null,
+// "confirmed" or "unclear". The pieces joined are always the original text.
+// A quote that cannot be found is skipped. Marks of the same kind that touch
+// or overlap become one piece. Where Confirmed and Unclear overlap, the
+// overlapping part is Unclear.
+export function markQuotes(text, points) {
+  if (typeof text !== 'string' || text === '') return []
+  const tidyText = tidy(text)
+  // 0 = not marked, 1 = confirmed, 2 = unclear, one entry per character.
+  const kinds = new Array(text.length).fill(0)
+  for (const point of points ?? []) {
+    if (point?.status !== 'confirmed' && point?.status !== 'unclear') continue
+    const range = findRange(point.quote, tidyText)
+    if (!range) continue
+    for (let i = range[0]; i < range[1]; i++) {
+      if (point.status === 'unclear') kinds[i] = 2
+      else if (kinds[i] === 0) kinds[i] = 1
+    }
+  }
+  const names = [null, 'confirmed', 'unclear']
+  const pieces = []
+  let from = 0
+  for (let i = 1; i <= text.length; i++) {
+    if (i === text.length || kinds[i] !== kinds[from]) {
+      pieces.push({ text: text.slice(from, i), kind: names[kinds[from]] })
+      from = i
+    }
+  }
+  return pieces
+}
+
 // The display name for a category key, like "pages_features" -> "Pages or
 // features". The back end's brief lists every decision with its key and
 // name, so the page does not need its own copy of the names.
