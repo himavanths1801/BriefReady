@@ -122,7 +122,25 @@ def test_unclear_question_falls_back_to_whole_quote_when_no_vague_word():
     assert "“something with flair”" in design["text"]
 
 
+def test_question_lists_only_the_words_of_its_own_decision():
+    text = "I want it to look clean and be done quickly"
+    pts = [point("x", "design", text)]
+    _, _, _, questions = run(pts, text, "website")
+    by_key = {q["key"]: q["text"] for q in questions}
+    assert "“clean”" in by_key["design"] and "quickly" not in by_key["design"]
+    assert "“quickly”" in by_key["deadline"] and "clean" not in by_key["deadline"]
+
+
+def test_words_of_one_decision_stay_in_one_question():
+    text = "I want a clean and modern look"
+    _, _, _, questions = run([point("x", "design", text)], text, "website")
+    design = next(q for q in questions if q["key"] == "design")
+    assert design["text"].startswith("What do you mean by “clean” and “modern”?")
+
+
 INPUTS = [
+    ("I want it to look clean and be done quickly", "website",
+     [point("x", "design", "I want it to look clean and be done quickly")]),
     (TEXT, "website", []),
     ("I need five pages and a blog, cheap and fast", "website",
      [point("p", "pages_features", "five pages and a blog")]),

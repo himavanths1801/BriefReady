@@ -450,3 +450,58 @@ def test_trailing_slash_on_an_origin_is_removed(monkeypatch):
     client = TestClient(main.create_app(ai_client=FakeAI().client(), env=KEYS))
     response = client.get("/api/health", headers={"Origin": "https://app.vercel.app"})
     assert response.headers["access-control-allow-origin"] == "https://app.vercel.app"
+
+
+# ---- one question per vague idea (Step 8a-fix) ----
+
+BAKERY = (
+    "Hi, I run a small bakery in Pune and need a modern website. "
+    "It should have a menu page, an about page and a contact form. "
+    "Budget is around Rs 40,000. I want it to look clean and be done quickly. "
+    "You can reach me at priya@example.com or 98765 43210."
+)
+BAKERY_AI = {
+    "project_type": "website",
+    "points": [
+        {"label": "Goal", "category": "goal", "quote": "need a modern website"},
+        {"label": "Pages", "category": "pages_features",
+         "quote": "It should have a menu page, an about page and a contact form"},
+        {"label": "Budget", "category": "budget", "quote": "Budget is around Rs 40,000"},
+        {"label": "Clean design quickly", "category": "design",
+         "quote": "I want it to look clean and be done quickly"},
+    ],
+}
+
+
+def bakery_result():
+    client, _ = make_client(FakeAI({MAIN: BAKERY_AI}))
+    response = post(client, BAKERY)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_two_vague_ideas_in_one_quote_get_separate_questions():
+    data = bakery_result()
+    lines = [l for l in data["text"]["questions"].splitlines() if l[:1].isdigit()]
+    design = [l for l in lines if "two examples" in l]
+    deadline = [l for l in lines if "date you need it by" in l]
+    assert len(design) == 1 and "“clean”" in design[0] and "quickly" not in design[0]
+    assert len(deadline) == 1 and "“quickly”" in deadline[0] and "clean" not in deadline[0]
+
+
+def test_deadline_is_unclear_not_missing_and_score_is_unchanged():
+    data = bakery_result()
+    assert "deadline" not in [m["key"] for m in data["missing"]]
+    assert len(data["missing"]) == 4
+    assert data["score"]["text"] == "2 of 9"
+    deadline = [p for p in data["points"] if p["category"] == "deadline"]
+    assert [(p["status"], p["quote"]) for p in deadline] == [("unclear", "quickly")]
+
+
+def test_brief_and_checklist_still_build_for_the_split_points():
+    data = bakery_result()
+    text = data["text"]
+    assert "Deadline: “quickly” (To be confirmed)" in text["brief"]
+    assert "Design direction: “I want it to look clean and be done quickly”" in text["brief"]
+    assert "Deadline: To be confirmed" in text["checklist"]
+    assert "Budget: “Budget is around Rs 40,000”" in text["checklist"]

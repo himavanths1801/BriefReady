@@ -84,7 +84,7 @@
 - "Waking up" message and silent wake-up call for the Render cold start.
 - Non-website requests use the general 5-item list in Round 2.
 - Concrete limits and score thresholds chosen (6,000 characters, 10 requests per minute per IP, 40% and 75%).
-- Vague hits covered by an existing point's quote are skipped, so the same words do not make a second point.
+- A vague hit covered by an existing point's quote is skipped only when it has the same category. A hit with a different category gets its own Unclear point, so each idea has its own question.
 - Trailing punctuation is trimmed from displayed quotes.
 - Removed good, great and fresh from the vague word list because they fire on greetings and everyday words; added phrases such as look good and looks great instead.
 

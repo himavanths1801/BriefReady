@@ -37,25 +37,33 @@ def _decision_states(review_result, project_type):
     return states
 
 
-def _vague_words_in(quote, project_type):
+def _vague_words_in(quote, project_type, category=None):
     """The vague words found in one quote, in the order they appear.
 
     Uses the vague-word helper, so the words are the exact ones in the quote.
+    With a category, only the words that belong to that decision are
+    returned, so one question does not mix two ideas. If none belong to it
+    (the AI filed the point under another decision), all the words are
+    returned instead.
     """
-    words = [h["quote"] for h in find_vague_hits(quote, project_type)]
+    hits = find_vague_hits(quote, project_type)
+    if category is not None:
+        mine = [h for h in hits if h["category"] == category]
+        hits = mine or hits
+    words = [h["quote"] for h in hits]
     return sorted(words, key=lambda w: quote.lower().find(w.lower()))
 
 
 def _quote_words_for(state, project_type):
     """The words to quote in the question for an Unclear decision.
 
-    The matched vague words from each point's quote. If none are found,
-    the whole quote instead.
+    The matched vague words of this decision from each point's quote. If
+    none are found, the whole quote instead.
     """
     shown = []
     seen = set()
     for point in state["unclear"]:
-        words = _vague_words_in(point["quote"], project_type) or [point["quote"]]
+        words = _vague_words_in(point["quote"], project_type, state["key"]) or [point["quote"]]
         for w in words:
             if w.lower() not in seen:
                 seen.add(w.lower())

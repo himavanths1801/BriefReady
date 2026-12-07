@@ -92,13 +92,15 @@ def _check_point(point, text, valid):
 def add_vague_points(kept, text, project_type):
     """Add an Unclear point for each vague-word hit.
 
-    A hit is skipped in two cases:
-      - an Unclear point in the same category already exists
-      - the hit's words lie inside the quote of a point that is already
-        kept, in any category. That point already covers the sentence, and
-        a second point for the same words would only repeat it. (For
-        example, the point "Keep it cheap and simple" already covers the
-        vague word "cheap".)
+    A hit is skipped only when an Unclear point in the same category
+    already exists. That point already covers the hit (a kept quote that
+    holds a vague word is always Unclear), so a second point would repeat it.
+
+    A hit whose category differs from the point that holds its words gets
+    its own point, so each vague idea has its own question. (For example,
+    "look clean and be done quickly" filed under design: "clean" stays
+    with design, and "quickly" becomes an Unclear Deadline point.) The
+    point's quote is just the hit's words, found in the original text.
 
     Returns a new list. The kept points are not changed.
     """
@@ -108,11 +110,7 @@ def add_vague_points(kept, text, project_type):
             p["status"] == UNCLEAR and p["category"] == hit["category"]
             for p in result
         )
-        # Same quote check as everywhere else, run inside the kept quote.
-        inside_a_quote = any(
-            find_quote(hit["quote"], p["quote"]) is not None for p in result
-        )
-        if already or inside_a_quote:
+        if already:
             continue
         result.append({
             "label": hit["word"],

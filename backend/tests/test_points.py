@@ -150,23 +150,34 @@ def test_modern_logo_gives_unclear_scope_hit():
     assert "scope" not in {m["key"] for m in result["missing"]}
 
 
-# ---- overlap rule: a vague word inside a kept quote is already covered ----
+# ---- overlap rule: skipped only when the same category is already Unclear ----
 
-def test_vague_word_inside_a_kept_quote_does_not_make_a_second_point():
+def test_vague_word_in_a_kept_quote_of_the_same_category_makes_no_second_point():
+    text = "It should look clean"
+    result = review([point("Look", "design", "It should look clean")], text, "website")
+    assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
+        ("design", "It should look clean", "unclear"),
+    ]
+
+
+def test_vague_word_of_another_category_in_a_kept_quote_gets_its_own_point():
     text = "It should look high quality"
     result = review([point("Look", "design", "It should look high quality")], text, "website")
     assert [(p["category"], p["quote"], p["status"]) for p in result["kept"]] == [
         ("design", "It should look high quality", "unclear"),
+        ("done", "high quality", "unclear"),
     ]
-    # the hit "high quality" would have gone to "done"; the existing point covers it
-    assert "done" in {m["key"] for m in result["missing"]}
+    assert "done" not in {m["key"] for m in result["missing"]}
 
 
-def test_overlap_rule_applies_across_categories_and_to_confirmed_points():
+def test_other_category_hit_applies_to_confirmed_points_too():
     text = "Keep it simple and affordable"
     result = review([point("Money", "budget", "simple and affordable")], text, "website")
-    # "simple" (design) and "affordable" (budget) are both inside that quote
-    assert [p["category"] for p in result["kept"]] == ["budget"]
+    # "affordable" (budget) is covered; "simple" (design) is a different idea
+    assert [(p["category"], p["quote"]) for p in result["kept"]] == [
+        ("budget", "simple and affordable"),
+        ("design", "simple"),
+    ]
 
 
 def test_vague_word_that_no_quote_covers_still_makes_an_unclear_point():
