@@ -41,11 +41,15 @@ The privacy filter hides emails, phone numbers, card numbers and account numbers
 
 ## Models used
 
-Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and Groq openai/gpt-oss-120b is the last fallback. The model names are settings and can be changed with environment variables.
+Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and Groq openai/gpt-oss-120b is the last fallback. The model names are settings and can be changed with environment variables. On 7 December 2026 the live server's answers came from the Groq fallback in my checks, while Gemini works when I run the same code locally with the same model names. I did not find the cause.
 
 ## Tested on real posts
 
-On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: vague words are judged without context (for example "fast-loading" can be read as a deadline), a request for a timeline estimate can be read as a deadline, optional wording and a budget with no figure can count as Confirmed, style words on non-website requests get no question, and details behind a link are not read. Check the draft before sending anything to a client.
+On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, optional wording and a budget with no figure can count as Confirmed, style words on non-website requests get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
+
+I then retested on three public posts and four short test texts on my local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
+
+I also tried letting the AI judge vague words in context on a separate branch. It wrongly confirmed a genuinely vague "done fast", so I did not ship it.
 
 ## Run it locally
 

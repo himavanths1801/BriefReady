@@ -7,7 +7,7 @@ from the original text.
 """
 
 from checklists import category_keys
-from quote_check import find_quote
+from quote_check import count_quote, find_quote
 
 # ---------------------------------------------------------------------------
 # SETTINGS I MAY WANT TO TWEAK
@@ -76,10 +76,30 @@ VAGUE_WORDS = [
     ("unlimited", "revisions"),
 ]
 
+# Phrases in which a list word is NOT vague (a speed feature, a meeting
+# style, code quality). A word is skipped only if EVERY place it occurs in
+# the text is inside one of its phrases. One place outside, and it is vague.
+# Same matching as the quote check, so a hyphen is not a space, and singular
+# and plural need their own entries.
+NOT_VAGUE_IN = {
+    "fast": ["fast-loading", "fast loading"],
+    "quick": ["quick check-in", "quick check-ins", "quick check in", "quick check ins"],
+    "clean": ["clean code", "clean, well-commented code", "clean and well-commented code"],
+}
+
 # If a word's default category is not on the active checklist (for example
 # "modern" is design, but the general list has no design), use this one.
 FALLBACK_CATEGORY = "scope"
 # ---------------------------------------------------------------------------
+
+
+def _is_vague_in(word, text):
+    """True if the word occurs in the text somewhere outside its exception phrases."""
+    inside = sum(
+        count_quote(phrase, text) * count_quote(word, phrase)
+        for phrase in NOT_VAGUE_IN.get(word, [])
+    )
+    return count_quote(word, text) > inside
 
 
 def find_vague_hits(text, project_type):
@@ -93,7 +113,7 @@ def find_vague_hits(text, project_type):
     hits = []
     for word, category in VAGUE_WORDS:
         quote = find_quote(word, text)
-        if quote is None:
+        if quote is None or not _is_vague_in(word, text):
             continue
         if category not in valid:
             category = FALLBACK_CATEGORY
@@ -105,4 +125,7 @@ def find_vague_hits(text, project_type):
 
 def contains_vague_word(quote):
     """True if the quote contains any word or phrase from the vague list."""
-    return any(find_quote(word, quote) is not None for word, _ in VAGUE_WORDS)
+    return any(
+        find_quote(word, quote) is not None and _is_vague_in(word, quote)
+        for word, _ in VAGUE_WORDS
+    )

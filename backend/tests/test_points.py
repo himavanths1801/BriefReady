@@ -272,3 +272,40 @@ def test_live_sample_gives_four_points_and_one_of_nine():
     assert "good" not in [p["label"] for p in result["kept"]]
     score = clarivue_score(result["kept"], "website")
     assert (score["text"], score["colour"]) == ("1 of 9", "red")
+
+
+# ---- exception phrases in the whole pipeline of rules (no AI) ----
+
+def test_fast_loading_point_is_confirmed_and_deadline_stays_missing():
+    text = "I need a fast-loading website for my bakery"
+    result = review([point("Speed", "pages_features", "a fast-loading website")], text, "website")
+    assert [(p["category"], p["status"]) for p in result["kept"]] == [("pages_features", "confirmed")]
+    assert "deadline" in {m["key"] for m in result["missing"]}
+
+
+def test_quick_check_ins_do_not_make_a_deadline_point():
+    text = "I want quick check-ins every week"
+    result = review([], text, "website")
+    assert result["kept"] == []
+    assert "deadline" in {m["key"] for m in result["missing"]}
+
+
+def test_clean_well_commented_code_is_confirmed_on_the_general_list():
+    text = "I need clean, well-commented code"
+    result = review([point("Code", "scope", "clean, well-commented code")], text, "other")
+    assert [(p["category"], p["status"]) for p in result["kept"]] == [("scope", "confirmed")]
+
+
+def test_done_fast_and_clean_modern_stay_unclear():
+    result = review([], "I need my website done fast", "website")
+    assert [(p["category"], p["status"]) for p in result["kept"]] == [("deadline", "unclear")]
+    result = review([], "Make it clean and modern", "website")
+    assert by_category(result["kept"], "unclear") == {"design"}
+
+
+def test_fast_loading_site_done_fast_still_flags_fast():
+    text = "I need a fast-loading site done fast"
+    result = review([point("Speed", "pages_features", "a fast-loading site")], text, "website")
+    assert {p["category"]: p["status"] for p in result["kept"]} == {
+        "pages_features": "confirmed", "deadline": "unclear"}
+    assert "deadline" not in {m["key"] for m in result["missing"]}

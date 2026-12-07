@@ -505,3 +505,25 @@ def test_brief_and_checklist_still_build_for_the_split_points():
     assert "Design direction: “I want it to look clean and be done quickly”" in text["brief"]
     assert "Deadline: To be confirmed" in text["checklist"]
     assert "Budget: “Budget is around Rs 40,000”" in text["checklist"]
+
+
+# ---- exception phrases, end to end (experiment) ----
+
+def test_fast_loading_keeps_deadline_missing_end_to_end():
+    ai = {"project_type": "website", "points": [
+        {"label": "Speed", "category": "pages_features", "quote": "a fast-loading website"}]}
+    client, _ = make_client(FakeAI({MAIN: ai}))
+    data = post(client, "I need a fast-loading website for my bakery.").json()
+    assert [(p["category"], p["status"]) for p in data["points"]] == [("pages_features", "confirmed")]
+    assert "deadline" in [m["key"] for m in data["missing"]]
+    assert "Deadline: To be confirmed" in data["text"]["checklist"]
+    assert "fast" not in data["text"]["questions"]
+
+
+def test_done_fast_still_gives_a_deadline_question_end_to_end():
+    ai = {"project_type": "website", "points": []}
+    client, _ = make_client(FakeAI({MAIN: ai}))
+    data = post(client, "I need my website done fast.").json()
+    assert [(p["category"], p["status"], p["quote"]) for p in data["points"]] == [
+        ("deadline", "unclear", "fast")]
+    assert "“fast”" in data["text"]["questions"]

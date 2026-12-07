@@ -85,3 +85,28 @@ def find_quote(quote, text):
             return text[positions[start]: positions[end - 1] + 1]
         start = tidy_text.find(tidy_quote, start + 1)
     return None
+
+
+def count_quote(quote, text):
+    """How many times the quote occurs in the text, under the same rules.
+
+    Same tidying and word edges as find_quote. Matches do not overlap.
+    A quote that is empty or not text counts as 0.
+    """
+    if not isinstance(quote, str) or not isinstance(text, str):
+        return 0
+    tidy_quote, _ = _tidy(quote)
+    tidy_quote = tidy_quote.strip()
+    if not tidy_quote:
+        return 0
+    tidy_text, _ = _tidy(text)
+    count = 0
+    start = tidy_text.find(tidy_quote)
+    while start != -1:
+        end = start + len(tidy_quote)
+        if not REQUIRE_WORD_EDGES or _at_word_edge(tidy_text, start, end):
+            count += 1
+            start = tidy_text.find(tidy_quote, end)
+        else:
+            start = tidy_text.find(tidy_quote, start + 1)
+    return count

@@ -92,3 +92,55 @@ def test_the_new_phrases_are_found():
         for phrase in phrases:
             hits = find_vague_hits(f"I want it to be {phrase} please", "website")
             assert [(h["category"], h["quote"]) for h in hits] == [(category, phrase)], phrase
+
+
+# ---- exception phrases: a list word is not vague inside them ----
+
+def words(text, project_type="website"):
+    return [h["word"] for h in find_vague_hits(text, project_type)]
+
+
+def test_fast_loading_is_not_vague():
+    for text in ("I need a fast-loading website.", "I need a fast loading website.",
+                 "FAST-LOADING pages", "a  fast   loading  site"):
+        assert words(text) == [], text
+        assert not contains_vague_word(text)
+
+
+def test_quick_check_ins_are_not_vague():
+    for text in ("I want quick check-ins every week.", "I want a quick check-in.",
+                 "quick check in weekly", "quick check ins weekly"):
+        assert words(text) == [], text
+        assert not contains_vague_word(text)
+
+
+def test_clean_code_is_not_vague():
+    for text in ("Clean, well-commented code.", "Write clean code.",
+                 "clean and well-commented code please"):
+        assert words(text, "other") == [], text
+        assert not contains_vague_word(text)
+
+
+def test_the_same_words_elsewhere_stay_vague():
+    assert words("I need my website done fast.") == ["fast"]
+    assert words("Quick turnaround please.") == ["quick"]
+    assert words("Make it clean and modern.") == ["modern", "clean"]
+    assert words("I want a quick call.") == ["quick"]
+    assert words("ASAP") == ["asap"]
+    assert words("as soon as possible") == ["soon"]
+    assert contains_vague_word("Make it clean and modern.")
+
+
+def test_one_place_outside_an_exception_phrase_keeps_the_word_vague():
+    assert words("I need a fast-loading site done fast.") == ["fast"]
+    assert words("Quick check-ins, and a quick turnaround.") == ["quick"]
+    assert words("Clean code, with a clean design.") == ["clean"]
+    assert contains_vague_word("I need a fast-loading site done fast.")
+
+
+def test_an_exception_only_removes_its_own_word():
+    assert words("A fast-loading, modern site.") == ["modern"]
+
+
+def test_a_near_miss_of_the_phrase_is_not_an_exception():
+    assert words("a fast-loadings page") == ["fast"]   # "fast-loadings" is not the phrase

@@ -90,6 +90,11 @@
 - Verified quotes are marked inside the pasted text and beside each point, not only listed in groups. Confirmed is aqua with a solid underline, Unclear is lilac with a dashed underline.
 - The front end was restyled from a written style guide, with a 760px column, high-contrast colours and a phone layout.
 - Tested on six real public freelance posts. Known limits are listed in the README.
+- The vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording). A list word is skipped only if every place it occurs is inside one of its exception phrases. Other cases such as "respond quickly" are still flagged. The phrases are in the tweakable block in vague_words.py, next to the word list.
+- Retested on three public posts and four short test texts on the local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
+- On 7 December 2026 the live server's answers came from the Groq fallback in my checks, while Gemini works when I run the same code locally with the same model names. I did not find the cause.
+- The score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time.
+- I tried letting the AI judge vague words in context on a separate branch. It wrongly confirmed a genuinely vague "done fast", so I did not ship it.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.

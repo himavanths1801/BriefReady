@@ -79,3 +79,13 @@ def test_match_skips_mid_word_hit_and_finds_real_word_later():
 
 def test_placeholders_in_text_can_be_quoted():
     assert find_quote("mail me at [EMAIL_1]", "Please mail me at [EMAIL_1] soon") == "mail me at [EMAIL_1]"
+
+
+def test_count_quote_counts_whole_word_matches_only():
+    from quote_check import count_quote
+    assert count_quote("fast", "Fast and  FAST, but not breakfast") == 2
+    assert count_quote("fast", "a fast-loading site") == 1
+    assert count_quote("site", "a website") == 0
+    assert count_quote("", "anything") == 0
+    assert count_quote(None, "anything") == 0
+    assert count_quote("aa", "aa aa aa") == 3
