@@ -16,6 +16,7 @@ The freelancer pastes the client's message and gets back:
 
 - a draft brief in three groups: what the client confirmed, what is unclear, and what they never mentioned
 - the client's own words, quoted next to each point
+- the pasted request shown again with every verified quote marked in place, so the client's own words are easy to find
 - a checklist of what needs to be delivered
 - a list of questions to send back to the client
 - a Clarivue Score, which shows how many checklist items are actually settled
@@ -37,6 +38,14 @@ The privacy filter hides emails, phone numbers, card numbers and account numbers
 - AI: Gemini, with Groq as a backup, called over plain HTTP
 - No login and no database
 - Built for free hosting, so the first request after a quiet spell can take up to 30 seconds while the server wakes up. The page says so while it waits.
+
+## Models used
+
+Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and Groq openai/gpt-oss-120b is the last fallback. The model names are settings and can be changed with environment variables.
+
+## Tested on real posts
+
+On 7 December 2026 I ran four real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9 and 2 of 5. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: vague words are judged without context (for example "fast-loading" can be read as a deadline), a request for a timeline estimate can be read as a deadline, optional wording can count as Confirmed, and details behind a link are not read. Check the draft before sending anything to a client.
 
 ## Run it locally
 
