@@ -28,7 +28,7 @@ A list of vague words, like "modern", "quickly" and "cheap", marks a point as Un
 
 ## Privacy
 
-Before the text goes to the AI, emails, phone numbers and card numbers are replaced with placeholders, and they are put back afterwards. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The text is not stored and is never written to the server logs.
+The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The text is not stored and is never written to the server logs.
 
 ## Tech stack
 
