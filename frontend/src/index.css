@@ -1,55 +1,706 @@
-/* The only stylesheet. Plain on purpose for now. */
+/* The only stylesheet. Plain CSS, no fonts to download.
+   Colours, sizes and spacing come from the style guide image. */
+
+/* ------------------------------------------------------------------ */
+/* 1. Tokens                                                           */
+/* ------------------------------------------------------------------ */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #d9dde5;
+  --field-border: #8a93a6;
+  --text: #1f2430;
+  --muted: #4b5262;
+  --accent: #3730a3;
+  --accent-tint: #e0e7ff;
+  --neutral-tint: #e6e8ed;
+  --error: #b42318;
+  --error-tint: #fef3f2;
+  --error-text: #7a271a;
+  --notice-bg: #eef0f6;
+  --notice-text: #2a3040;
+  --disabled-bg: #e3e6ec;
+  --disabled-text: #5b6272;
+
+  --red: #9b1c1c;
+  --red-bg: #fdecec;
+  --amber: #7a4b00;
+  --amber-bg: #fff4db;
+  --green: #166534;
+  --green-bg: #e6f4ea;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-small: 8px;
+  --radius-card: 12px;
+  --shadow: 0 1px 2px rgba(31, 36, 48, 0.06);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Base                                                             */
+/* ------------------------------------------------------------------ */
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
 }
 
-main {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 16px;
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+textarea,
+a {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 label {
   display: block;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 textarea {
   display: block;
-  box-sizing: border-box;
   width: 100%;
-  font: inherit;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
 }
 
-ul {
-  padding-left: 20px;
+textarea::placeholder {
+  color: var(--muted);
 }
 
-li {
-  margin-bottom: 12px;
+button {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Layout                                                           */
+/* ------------------------------------------------------------------ */
+main {
+  max-width: 792px; /* 760px column plus 16px padding each side */
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-7);
+}
+
+main > * + * {
+  margin-top: var(--space-5);
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Header and how-it-works                                          */
+/* ------------------------------------------------------------------ */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.logo-mark {
+  flex: none;
+}
+
+h1 {
+  color: var(--accent);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+}
+
+.lead {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.how-it-works {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.how-it-works li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Privacy notice                                                   */
+/* ------------------------------------------------------------------ */
+.privacy-notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+.privacy-notice svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Input card and buttons                                           */
+/* ------------------------------------------------------------------ */
+.input-card,
+.score-summary,
+.draft-card {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.input-card textarea {
+  margin-top: var(--space-2);
+}
+
+.counter {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: right;
+}
+
+.counter-error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.primary-button {
+  background: var(--accent);
+  color: #fff;
+}
+
+.primary-button:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+}
+
+.secondary-button,
+.copy-button {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.secondary-button:disabled,
+.copy-button:disabled {
+  border-color: var(--border);
+  color: var(--disabled-text);
+}
+
+.text-button {
+  padding: 0 var(--space-3);
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.text-button:disabled {
+  color: var(--disabled-text);
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Status message (waiting)                                         */
+/* ------------------------------------------------------------------ */
+.status-message {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.status-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.progress-bar {
+  position: relative;
+  height: 8px;
+  margin-top: var(--space-3);
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--neutral-tint);
+}
+
+.progress-segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  border-radius: 4px;
+  background: var(--accent);
+  animation: slide 2.4s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.status-note {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Error banner                                                     */
+/* ------------------------------------------------------------------ */
+.error-banner {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid #f4c7c1;
+  border-radius: var(--radius-card);
+  background: var(--error-tint);
+  color: var(--error-text);
+}
+
+.error-banner svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--error);
+}
+
+.error-message {
+  font-weight: 600;
+}
+
+.error-note {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 9. Score summary and meter                                          */
+/* ------------------------------------------------------------------ */
+.score-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.score-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.score-pill {
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.score-pill.score-red {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.score-pill.score-amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.score-pill.score-green {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.project-type {
+  color: var(--muted);
+}
+
+.project-type strong {
+  color: var(--text);
+}
+
+.score-meter {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.segment {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--disabled-bg);
+}
+
+.score-meter.score-red .filled {
+  background: var(--red);
+}
+
+.score-meter.score-amber .filled {
+  background: var(--amber);
+}
+
+.score-meter.score-green .filled {
+  background: var(--green);
+}
+
+.score-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  color: var(--muted);
+}
+
+.jump-link {
+  font-size: 16px;
+}
+
+/* An empty place for the marked request card (Step 8b). */
+.marked-request-slot:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* 10. Point groups                                                    */
+/* ------------------------------------------------------------------ */
+.section-heading {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  scroll-margin-top: var(--space-4);
+}
+
+.point-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.point-group {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.point-group-confirmed {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.point-group-unclear {
+  background: #f0f1f4;
+}
+
+.point-group h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.point-group h3 svg {
+  flex: none;
+}
+
+.point-group-confirmed h3 svg {
+  color: var(--accent);
+}
+
+.point-group-unclear h3 svg,
+.point-group-missing h3 svg {
+  color: var(--muted);
+}
+
+.group-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.point-group-confirmed .group-title {
+  text-decoration-style: solid;
+  text-decoration-color: var(--accent);
+}
+
+.point-group-unclear .group-title {
+  text-decoration-style: dashed;
+  text-decoration-color: var(--muted);
+}
+
+.point-group-missing .group-title {
+  text-decoration-style: dotted;
+  text-decoration-color: var(--muted);
+}
+
+.group-count {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.group-empty {
+  margin-top: var(--space-2);
+  color: var(--muted);
+}
+
+.point-group ul {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point-item {
+  margin: 0 0 var(--space-4);
+}
+
+.point-item:last-child {
+  margin-bottom: 0;
+}
+
+.point-category {
+  color: var(--muted);
 }
 
 blockquote {
-  margin: 4px 0 0;
-  padding-left: 12px;
-  border-left: 3px solid #999;
-  font-style: italic;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+  background: rgba(255, 255, 255, 0.6);
+  font-style: normal;
 }
 
-.colour-label {
-  border: 1px solid #999;
-  border-radius: 4px;
-  padding: 0 6px;
-  font-size: 0.8em;
+.point-group-unclear blockquote {
+  border-left: 3px dashed var(--muted);
 }
 
-.block {
-  margin-bottom: 16px;
+.point-group ul.missing-list {
+  padding-left: 0;
 }
 
-.buttons button {
-  margin-right: 8px;
+.missing-list li {
+  position: relative;
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.missing-list li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* 11. Your draft                                                      */
+/* ------------------------------------------------------------------ */
+.draft-note {
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.draft-block {
+  margin-bottom: var(--space-5);
+}
+
+.draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.draft-block textarea {
+  min-height: 140px;
+  /* Results.jsx sets the height from the text, so there is no inner scroll. */
+  overflow: hidden;
+  resize: none;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-4);
+}
+
+.copy-button.copied {
+  background: var(--accent-tint);
+}
+
+.copy-failed {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--error);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.copy-all {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* 12. Footer                                                          */
+/* ------------------------------------------------------------------ */
+.site-footer {
+  margin-top: var(--space-6);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* 13. Small screens                                                   */
+/* ------------------------------------------------------------------ */
+@media (max-width: 600px) {
+  main {
+    padding-top: var(--space-5);
+  }
+
+  h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+
+  .how-it-works {
+    flex-direction: column;
+  }
+
+  .input-card,
+  .score-summary,
+  .draft-card {
+    padding: var(--space-4);
+  }
+
+  .button-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .button-row button {
+    width: 100%;
+  }
+
+  .score-top,
+  .score-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .point-group {
+    padding: var(--space-4);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 14. Reduced motion                                                  */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .progress-segment {
+    animation: none;
+    width: 40%;
+  }
 }

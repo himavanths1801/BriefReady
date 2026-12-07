@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { analyzeText, wakeUp } from './api.js'
 import Results from './Results.jsx'
 import { EXAMPLE_REQUEST } from './examples.js'
+import { AlertIcon, InfoIcon, LogoMark } from './icons.jsx'
 
 // ---------------------------------------------------------------------------
 // SETTINGS I MAY WANT TO TWEAK
 // ---------------------------------------------------------------------------
 const MAX_CHARS = 6000 // must match MAX_CHARS in backend/main.py
 const SLOW_AFTER_MS = 8000 // after this, say the server is waking up
+const SOURCE_URL = 'https://github.com/himavanths1801/BriefReady'
 const READING_MESSAGE = 'Reading your request...'
 const PRIVACY_NOTICE =
   'Privacy: the text you paste is sent to an AI service (Google Gemini, or Groq if Gemini is busy). Emails, phone numbers and card numbers are hidden before it is sent. Names and addresses are not hidden. Free AI plans may use submitted text to improve their products, so please do not paste anything private. I do not store your text.'
@@ -72,44 +74,110 @@ export default function App() {
 
   return (
     <main>
-      <h1>BriefReady</h1>
-      <p>
-        Paste a short, vague client request. I will turn it into a draft brief
-        that shows what is confirmed, what is unclear and what is missing.
-      </p>
+      <header className="header">
+        <div className="title-row">
+          <LogoMark />
+          <h1>BriefReady</h1>
+        </div>
+        <p className="lead">
+          Paste a vague client request. Get a draft project brief that shows what
+          is confirmed, unclear and missing.
+        </p>
+        <ol className="how-it-works">
+          <li>
+            <span className="step-number">1</span>Paste the request
+          </li>
+          <li>
+            <span className="step-number">2</span>Analyze
+          </li>
+          <li>
+            <span className="step-number">3</span>Review and copy
+          </li>
+        </ol>
+      </header>
 
-      <p>{PRIVACY_NOTICE}</p>
-
-      <label htmlFor="request">Client request</label>
-      <textarea
-        id="request"
-        rows={12}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <p>
-        {text.length.toLocaleString('en-US')} / {MAX_CHARS.toLocaleString('en-US')}
-        {tooLong && ' (too long)'}
-      </p>
-
-      <div className="buttons">
-        <button type="button" onClick={handleAnalyze} disabled={!canAnalyze}>
-          Analyze
-        </button>
-        <button type="button" onClick={handleExample} disabled={running}>
-          Try an example
-        </button>
-        {showStartOver && (
-          <button type="button" onClick={handleStartOver} disabled={running}>
-            Start over
-          </button>
-        )}
+      <div className="privacy-notice">
+        <InfoIcon />
+        <p>
+          <strong>Privacy:</strong>
+          {PRIVACY_NOTICE.slice('Privacy:'.length)}
+        </p>
       </div>
 
-      {running && <p role="status">{slow ? WAKING_MESSAGE : READING_MESSAGE}</p>}
-      {error && <p role="alert">{error}</p>}
+      <section className="input-card">
+        <label htmlFor="request">Client request</label>
+        <textarea
+          id="request"
+          rows={8}
+          value={text}
+          placeholder="Paste the message from your client here."
+          onChange={(event) => setText(event.target.value)}
+        />
+        <p className={tooLong ? 'counter counter-error' : 'counter'}>
+          {text.length.toLocaleString('en-US')} / {MAX_CHARS.toLocaleString('en-US')}
+          {tooLong && ' (too long)'}
+        </p>
+
+        <div className="buttons button-row">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={handleAnalyze}
+            disabled={!canAnalyze}
+          >
+            Analyze
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleExample}
+            disabled={running}
+          >
+            Try an example
+          </button>
+          {showStartOver && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={handleStartOver}
+              disabled={running}
+            >
+              Start over
+            </button>
+          )}
+        </div>
+
+        {running && (
+          <div className="status-message" role="status">
+            <p className="status-title">{slow ? WAKING_MESSAGE : READING_MESSAGE}</p>
+            <div className="progress-bar">
+              <span className="progress-segment" />
+            </div>
+            <p className="status-note">
+              You can leave this page open. Your text is safe in the box.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {error && (
+        <div className="error-banner" role="alert">
+          <AlertIcon />
+          <div>
+            <p className="error-message">{error}</p>
+            <p className="error-note">
+              Your text is still in the box. Press Analyze to try again.
+            </p>
+          </div>
+        </div>
+      )}
 
       {result && <Results result={result} />}
+
+      <footer className="site-footer">
+        Built for CodeAstra India 2026 ·{' '}
+        <a href={SOURCE_URL}>Source code</a>
+      </footer>
     </main>
   )
 }
