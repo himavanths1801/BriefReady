@@ -11,6 +11,7 @@ Each decision is in one of three states:
   missing    it has no points
 """
 
+import commitment
 import templates as t
 from checklists import get_checklist
 from vague_words import find_vague_hits
@@ -124,22 +125,39 @@ def build_checklist(review_result, project_type):
 
 
 def build_questions(review_result, project_type):
-    """One question per open decision: {key, name, kind, text}.
+    """The questions for the client: {key, name, kind, text}.
 
-    Confirmed decisions get none. An empty list means nothing to ask.
+    One per open decision. Confirmed decisions get none, except that a point
+    lowered for soft wording is asked about on its own (see commitment.py).
+    An empty list means nothing to ask.
     """
     questions = []
+
+    def add(s, kind, text):
+        questions.append({"key": s["key"], "name": s["name"], "kind": kind, "text": text})
+
     for s in _decision_states(review_result, project_type):
-        if s["state"] == "confirmed":
-            continue
+        # Points lowered for commitment get their own question, so each
+        # point is asked about once. The rest follow the rules above.
+        soft = [p for p in s["unclear"] if p.get("lowered") == commitment.SOFT]
+        no_amount = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_AMOUNT]
+        plain = {**s, "unclear": [p for p in s["unclear"] if not p.get("lowered")]}
+
         if s["state"] == "unclear":
-            words = _quote_words_for(s, project_type)
-            text = t.QUESTION_UNCLEAR[s["key"]].format(quotes=t.join_quotes(words))
-        else:
-            text = t.QUESTION_MISSING[s["key"]]
-        questions.append({
-            "key": s["key"], "name": s["name"], "kind": s["state"], "text": text,
-        })
+            if plain["unclear"]:
+                words = _quote_words_for(plain, project_type)
+                add(s, "unclear",
+                    t.QUESTION_UNCLEAR[s["key"]].format(quotes=t.join_quotes(words)))
+            # An amount is only asked for if no other point settles the decision.
+            if no_amount:
+                add(s, "unclear", t.QUESTION_NO_AMOUNT.format(
+                    quotes=t.join_quotes([p["quote"] for p in no_amount])))
+        elif s["state"] == "missing":
+            add(s, "missing", t.QUESTION_MISSING[s["key"]])
+        # A soft point is still open, even when another point settles the decision.
+        if soft:
+            add(s, "unclear", t.QUESTION_SOFT.format(
+                quotes=t.join_quotes([p["quote"] for p in soft])))
     return questions
 
 

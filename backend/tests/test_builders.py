@@ -192,8 +192,9 @@ def test_to_text_returns_three_blocks_without_empty_lines():
 
 def test_everything_confirmed_gives_no_questions():
     keys = [k for k, _ in get_checklist("logo")]
-    text = "scope deadline budget content done"
-    points = [point(k, k, k) for k in keys]
+    text = "scope deadline budget 500 content done"
+    # a Budget point is only Confirmed if its quote has an amount
+    points = [point(k, k, "budget 500" if k == "budget" else k) for k in keys]
     result, brief, checklist, questions = run(points, text, "logo")
     assert result["missing"] == []
     assert questions == []
@@ -207,3 +208,71 @@ def test_builders_agree_with_missing_from_review():
     result, brief, _, _ = run([], TEXT, "website")
     missing = [e["key"] for e in brief if e["state"] == "missing"]
     assert missing == [m["key"] for m in result["missing"]]
+
+
+# ---- commitment level questions ----
+
+def kept(label, category, quote, status, lowered=None):
+    p = {"label": label, "category": category, "quote": quote, "status": status}
+    if lowered:
+        p["lowered"] = lowered
+    return p
+
+
+def questions_for(points, project_type="website"):
+    return build_questions({"kept": points}, project_type)
+
+
+def test_soft_point_gets_the_required_or_nice_to_have_question():
+    qs = questions_for([kept("Blog", "pages_features", "ideally a blog", "unclear", "soft_wording")])
+    texts = [q["text"] for q in qs if q["key"] == "pages_features"]
+    assert texts == ["You said “ideally a blog”. Is this required, or a nice-to-have?"]
+
+
+def test_soft_point_is_asked_about_even_when_another_point_confirms_the_decision():
+    qs = questions_for([
+        kept("Pages", "pages_features", "a menu page", "confirmed"),
+        kept("Blog", "pages_features", "ideally a blog", "unclear", "soft_wording"),
+    ])
+    assert [q["text"] for q in qs if q["key"] == "pages_features"] == [
+        "You said “ideally a blog”. Is this required, or a nice-to-have?"]
+
+
+def test_budget_without_an_amount_asks_for_the_amount():
+    qs = questions_for([kept("Money", "budget", "My budget is flexible", "unclear", "no_amount")])
+    assert [q["text"] for q in qs if q["key"] == "budget"] == [
+        "You said “My budget is flexible”. What amount or range do you have in mind?"]
+
+
+def test_no_amount_question_is_skipped_when_another_budget_point_has_an_amount():
+    qs = questions_for([
+        kept("Money", "budget", "Rs 40,000", "confirmed"),
+        kept("Money 2", "budget", "flexible budget", "unclear", "no_amount"),
+    ])
+    assert [q for q in qs if q["key"] == "budget"] == []
+
+
+def test_one_question_per_point_when_a_vague_point_and_a_soft_point_share_a_decision():
+    qs = questions_for([
+        kept("Look", "design", "a modern look", "unclear"),
+        kept("Extra", "design", "ideally animations", "unclear", "soft_wording"),
+    ])
+    design = [q["text"] for q in qs if q["key"] == "design"]
+    assert len(design) == 2
+    assert design[0].startswith("What do you mean by “modern”?")
+    assert design[1] == "You said “ideally animations”. Is this required, or a nice-to-have?"
+
+
+def test_two_soft_points_in_one_decision_share_one_question():
+    qs = questions_for([
+        kept("A", "pages_features", "ideally a blog", "unclear", "soft_wording"),
+        kept("B", "pages_features", "an optional shop", "unclear", "soft_wording"),
+    ])
+    assert [q["text"] for q in qs if q["key"] == "pages_features"] == [
+        "You said “ideally a blog” and “an optional shop”. Is this required, or a nice-to-have?"]
+
+
+def test_points_without_a_flag_give_the_same_questions_as_before():
+    qs = questions_for([kept("Look", "design", "a clean modern look", "unclear")])
+    assert [q["text"] for q in qs if q["key"] == "design"] == [
+        "What do you mean by “clean” and “modern”? Could you share two examples you like?"]

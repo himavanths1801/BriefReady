@@ -7,6 +7,7 @@ returns Missing.
 Nothing here calls an AI or the network.
 """
 
+import commitment
 from checklists import category_keys, get_checklist
 from quote_check import find_quote
 from vague_words import contains_vague_word, find_vague_hits
@@ -40,6 +41,10 @@ def verify_points(points, text, project_type):
     cut off (TRAILING_TRIM). The status is Confirmed, unless the quote
     contains a vague-list word, then it is Unclear.
 
+    A Confirmed point is lowered to Unclear (and gets "lowered": the reason)
+    if its quote has soft wording, or it is a Budget point with no amount.
+    See commitment.py. A point that is already Unclear is not touched.
+
     A dropped point is {"point": <the original>, "reason": <why>}.
     """
     valid = category_keys(project_type)
@@ -52,12 +57,19 @@ def verify_points(points, text, project_type):
             dropped.append({"point": point, "reason": reason})
             continue
         status = UNCLEAR if contains_vague_word(passage) else CONFIRMED
-        kept.append({
+        kept_point = {
             "label": point["label"],
             "category": point["category"],
             "quote": passage,
             "status": status,
-        })
+        }
+        # Commitment level: a Confirmed point may be lowered, never raised.
+        if status == CONFIRMED:
+            reason = commitment.lowering_reason(point["category"], passage)
+            if reason:
+                kept_point["status"] = UNCLEAR
+                kept_point["lowered"] = reason
+        kept.append(kept_point)
     return kept, dropped
 
 
@@ -106,8 +118,11 @@ def add_vague_points(kept, text, project_type):
     """
     result = list(kept)
     for hit in find_vague_hits(text, project_type):
+        # A point lowered for commitment does not cover a vague word: its
+        # own words had none, so the hit still needs its own point.
         already = any(
             p["status"] == UNCLEAR and p["category"] == hit["category"]
+            and "lowered" not in p
             for p in result
         )
         if already:

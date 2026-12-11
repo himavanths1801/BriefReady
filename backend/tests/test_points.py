@@ -309,3 +309,70 @@ def test_fast_loading_site_done_fast_still_flags_fast():
     assert {p["category"]: p["status"] for p in result["kept"]} == {
         "pages_features": "confirmed", "deadline": "unclear"}
     assert "deadline" not in {m["key"] for m in result["missing"]}
+
+
+# ---- commitment level: Confirmed points can be lowered, never raised ----
+
+def test_soft_wording_lowers_a_confirmed_point_to_unclear():
+    text = "I need a menu page and ideally a blog"
+    kept, _ = verify_points([point("Blog", "pages_features", "ideally a blog")], text, "website")
+    assert kept == [{"label": "Blog", "category": "pages_features",
+                     "quote": "ideally a blog", "status": "unclear", "lowered": "soft_wording"}]
+
+
+def test_budget_without_an_amount_is_lowered_and_with_an_amount_is_not():
+    text = "My budget is flexible. Or maybe Rs 40,000."
+    flexible, _ = verify_points([point("Money", "budget", "My budget is flexible")], text, "website")
+    assert (flexible[0]["status"], flexible[0]["lowered"]) == ("unclear", "no_amount")
+    amount, _ = verify_points([point("Money", "budget", "Rs 40,000")], text, "website")
+    assert amount[0]["status"] == "confirmed" and "lowered" not in amount[0]
+
+
+def test_a_number_in_a_non_budget_point_changes_nothing():
+    text = "I need five pages and a blog"
+    kept, _ = verify_points([point("Pages", "pages_features", "five pages and a blog")], text, "website")
+    assert kept[0]["status"] == "confirmed" and "lowered" not in kept[0]
+
+
+def test_a_point_already_unclear_is_not_touched_and_gets_no_flag():
+    text = "Ideally a modern site"
+    result = review([point("Look", "design", "Ideally a modern site")], text, "website")
+    assert [(p["category"], p["status"], "lowered" in p) for p in result["kept"]] == [
+        ("design", "unclear", False)]            # one point, from the vague word, no second one
+
+
+def test_a_missing_decision_stays_missing():
+    result = review([point("Blog", "pages_features", "ideally a blog")], "ideally a blog", "website")
+    assert "budget" in {m["key"] for m in result["missing"]}
+    assert "pages_features" not in {m["key"] for m in result["missing"]}   # Unclear, not Missing
+
+
+def test_lowering_is_the_same_when_review_checks_the_points_again():
+    text = "I need a menu page and ideally a blog"
+    pts = [point("Blog", "pages_features", "ideally a blog")]
+    once, _ = verify_points(pts, text, "website")
+    again = review(once, text, "website")["kept"]
+    assert [(p["status"], p["lowered"]) for p in again] == [("unclear", "soft_wording")]
+
+
+def test_a_lowered_point_does_not_hide_a_vague_word_in_the_same_decision():
+    # "basic" belongs to pages_features, outside the lowered quote
+    text = "A basic site. Ideally a blog."
+    result = review([point("Blog", "pages_features", "Ideally a blog")], text, "website")
+    assert sorted(p["quote"] for p in result["kept"]) == ["Ideally a blog", "basic"]
+
+
+def test_the_score_drops_after_a_point_is_lowered():
+    text = "My budget is flexible. I need five pages."
+    pts = [point("Money", "budget", "My budget is flexible"),
+           point("Pages", "pages_features", "five pages")]
+    before = clarivue_score([{**p, "status": "confirmed"} for p in pts], "website")
+    after = clarivue_score(review(pts, text, "website")["kept"], "website")
+    assert (before["n"], after["n"]) == (2, 1)
+    assert after["text"] == "1 of 9"
+
+
+def test_nice_to_have_with_hyphens_lowers_a_point():
+    text = "Nice-to-have: online ordering. Must have a menu page."
+    kept, _ = verify_points([point("Orders", "pages_features", "Nice-to-have: online ordering")], text, "website")
+    assert (kept[0]["status"], kept[0]["lowered"]) == ("unclear", "soft_wording")

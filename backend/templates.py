@@ -71,6 +71,11 @@ QUESTION_UNCLEAR = {
     "done": "What do you mean by {quotes}? How will we both know the project is finished?",
     "scope": "What do you mean by {quotes}? What exactly would you like me to make?",
 }
+
+# Questions for a Confirmed-looking point that was lowered to Unclear.
+# {quotes} is the client's own words for that point.
+QUESTION_SOFT = "You said {quotes}. Is this required, or a nice-to-have?"
+QUESTION_NO_AMOUNT = "You said {quotes}. What amount or range do you have in mind?"
 # ---------------------------------------------------------------------------
 
 

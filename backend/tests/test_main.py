@@ -527,3 +527,37 @@ def test_done_fast_still_gives_a_deadline_question_end_to_end():
     assert [(p["category"], p["status"], p["quote"]) for p in data["points"]] == [
         ("deadline", "unclear", "fast")]
     assert "“fast”" in data["text"]["questions"]
+
+
+# ---- commitment level, end to end (fake AI) ----
+
+COMMIT_TEXT = ("I need a menu page and an about page. Ideally a blog too. "
+               "My budget is flexible. Deadline is 15 January.")
+COMMIT_AI = {"project_type": "website", "points": [
+    {"label": "Pages", "category": "pages_features", "quote": "a menu page and an about page"},
+    {"label": "Blog", "category": "pages_features", "quote": "Ideally a blog too"},
+    {"label": "Money", "category": "budget", "quote": "My budget is flexible"},
+    {"label": "Date", "category": "deadline", "quote": "Deadline is 15 January"},
+]}
+
+
+def test_commitment_checks_lower_points_and_the_score_end_to_end():
+    client, _ = make_client(FakeAI({MAIN: COMMIT_AI}))
+    data = post(client, COMMIT_TEXT).json()
+    status = {p["label"]: p["status"] for p in data["points"]}
+    assert status == {"Pages": "confirmed", "Blog": "unclear", "Money": "unclear", "Date": "confirmed"}
+    assert data["score"]["text"] == "2 of 9"             # pages and deadline; budget is not decided
+    questions = data["text"]["questions"]
+    assert "You said “Ideally a blog too”. Is this required, or a nice-to-have?" in questions
+    assert "You said “My budget is flexible”. What amount or range do you have in mind?" in questions
+    assert "Budget: “My budget is flexible” (To be confirmed)" in data["text"]["brief"]
+    assert "[ ] Budget: To be confirmed" in data["text"]["checklist"]
+
+
+def test_a_budget_with_an_amount_stays_confirmed_end_to_end():
+    ai = {"project_type": "website", "points": [
+        {"label": "Money", "category": "budget", "quote": "Budget is around Rs 40,000"}]}
+    client, _ = make_client(FakeAI({MAIN: ai}))
+    data = post(client, "Budget is around Rs 40,000.").json()
+    assert [(p["status"]) for p in data["points"]] == ["confirmed"]
+    assert data["score"]["text"] == "1 of 9"
