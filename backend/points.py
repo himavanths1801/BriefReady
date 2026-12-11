@@ -9,7 +9,7 @@ Nothing here calls an AI or the network.
 
 import commitment
 from checklists import category_keys, get_checklist
-from quote_check import find_quote
+from quote_check import find_quote, find_quote_span
 from vague_words import contains_vague_word, find_vague_hits
 
 # ---------------------------------------------------------------------------
@@ -42,7 +42,8 @@ def verify_points(points, text, project_type):
     contains a vague-list word, then it is Unclear.
 
     A Confirmed point is lowered to Unclear (and gets "lowered": the reason)
-    if its quote has soft wording, or it is a Budget point with no amount.
+    if its quote has soft wording (or soft wording comes just before it), or
+    it is a Budget point with no amount.
     See commitment.py. A point that is already Unclear is not touched.
 
     A dropped point is {"point": <the original>, "reason": <why>}.
@@ -65,7 +66,9 @@ def verify_points(points, text, project_type):
         }
         # Commitment level: a Confirmed point may be lowered, never raised.
         if status == CONFIRMED:
-            reason = commitment.lowering_reason(point["category"], passage)
+            start = find_quote_span(point["quote"], text)[0]
+            reason = commitment.lowering_reason(
+                point["category"], passage, text[:start])
             if reason:
                 kept_point["status"] = UNCLEAR
                 kept_point["lowered"] = reason

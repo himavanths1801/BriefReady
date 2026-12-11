@@ -376,3 +376,56 @@ def test_nice_to_have_with_hyphens_lowers_a_point():
     text = "Nice-to-have: online ordering. Must have a menu page."
     kept, _ = verify_points([point("Orders", "pages_features", "Nice-to-have: online ordering")], text, "website")
     assert (kept[0]["status"], kept[0]["lowered"]) == ("unclear", "soft_wording")
+
+
+# ---- soft wording just before the quote ----
+
+def lowered(text, quote, category="pages_features"):
+    kept, _ = verify_points([point("P", category, quote)], text, "website")
+    return kept[0]["status"], kept[0].get("lowered")
+
+
+def test_nice_to_have_before_a_short_quote_lowers_the_point():
+    text = "Nice-to-have: online ordering. Must have a menu page and contact form."
+    assert lowered(text, "online ordering") == ("unclear", "soft_wording")
+    assert lowered(text, "Must have a menu page and contact form") == ("confirmed", None)
+
+
+def test_a_comma_between_the_soft_word_and_the_quote_stops_it():
+    assert lowered("Ideally, a blog", "a blog") == ("confirmed", None)
+
+
+def test_a_soft_word_five_words_before_does_not_lower_it():
+    text = "Ideally one two three four blog"
+    assert lowered(text, "blog") == ("confirmed", None)
+    assert lowered("Ideally one two three blog", "blog") == ("unclear", "soft_wording")
+
+
+def test_hyphen_and_capital_variants_before_the_quote():
+    for text in ("NICE-TO-HAVE: online ordering", "nice to have - online ordering",
+                 "IF-POSSIBLE online ordering"):
+        assert lowered(text, "online ordering") == ("unclear", "soft_wording"), text
+
+
+def test_before_check_looks_at_the_first_place_the_quote_occurs():
+    text = "A blog is a must. Ideally a blog."
+    # the quote "a blog" first occurs at the start, with nothing soft before it
+    assert lowered(text, "A blog") == ("confirmed", None)
+
+
+def test_ideally_a_blog_and_5_pages_lowers_both_points():
+    # Known limit: the soft word is within 4 words of "5 pages" too, so a
+    # separate "5 pages" point is lowered as well.
+    text = "Ideally a blog and 5 pages, by 15 Jan. Must have a contact form."
+    pts = [point("Blog", "pages_features", "a blog"),
+           point("Pages", "pages_features", "5 pages"),
+           point("Form", "pages_features", "Must have a contact form")]
+    kept, _ = verify_points(pts, text, "website")
+    assert [(p["label"], p["status"]) for p in kept] == [
+        ("Blog", "unclear"), ("Pages", "unclear"), ("Form", "confirmed")]
+
+
+def test_ideally_a_blog_and_5_pages_in_one_quote_is_lowered_once():
+    text = "Ideally a blog and 5 pages"
+    result = review([point("Both", "pages_features", "a blog and 5 pages")], text, "website")
+    assert [(p["status"], p["lowered"]) for p in result["kept"]] == [("unclear", "soft_wording")]

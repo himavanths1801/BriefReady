@@ -1,4 +1,4 @@
-from quote_check import find_quote
+from quote_check import find_quote, find_quote_span
 
 TEXT = "Need a modern website for my bakery.\nPlease keep it SIMPLE and   clean."
 
@@ -89,3 +89,19 @@ def test_count_quote_counts_whole_word_matches_only():
     assert count_quote("", "anything") == 0
     assert count_quote(None, "anything") == 0
     assert count_quote("aa", "aa aa aa") == 3
+
+
+def test_find_quote_span_gives_the_place_in_the_original_text():
+    start, end = find_quote_span("keep it simple", TEXT)
+    assert TEXT[start:end] == "keep it SIMPLE"
+    assert find_quote_span("no such thing", TEXT) is None
+    assert find_quote_span("", TEXT) is None
+
+
+def test_find_quote_span_agrees_with_find_quote():
+    for quote in ("my bakery", "SIMPLE and clean", "bake", "modern website"):
+        span = find_quote_span(quote, TEXT)
+        passage = find_quote(quote, TEXT)
+        assert (span is None) == (passage is None)
+        if span:
+            assert TEXT[span[0]:span[1]] == passage

@@ -89,3 +89,55 @@ def test_a_hyphenated_near_miss_still_does_not_trigger(quote):
 
 def test_the_hyphen_rule_does_not_add_words_to_the_list():
     assert SOFT_WORDS == ["ideally", "if possible", "nice to have", "optional", "could add"]
+
+
+# ---- soft wording just BEFORE the quote ----
+
+from commitment import words_just_before
+
+
+def reason(quote, before, category="pages_features"):
+    return lowering_reason(category, quote, before)
+
+
+def test_a_soft_word_just_before_the_quote_lowers_it():
+    assert reason("online ordering", "Nice-to-have: ") == SOFT
+    assert reason("a blog", "Ideally ") == SOFT
+    assert reason("a blog", "I want a site. Ideally ") == SOFT
+
+
+@pytest.mark.parametrize("before", [
+    "Nice-to-have: ", "Nice-To-Have: ", "NICE-TO-HAVE - ", "nice to have: ", "NICE   TO\nHAVE: ",
+    "IDEALLY ", "ideally ", "Ideally - ", "If-possible ", "if possible: ", "OPTIONAL: ", "Could add ",
+])
+def test_before_check_handles_hyphens_capitals_colon_and_dash(before):
+    assert reason("online ordering", before) == SOFT
+
+
+@pytest.mark.parametrize("before", [
+    "Ideally, ", "Ideally. ", "Ideally; ", "Ideally! ", "Ideally? ",
+    "Ideally, I want it. ", "if possible, then ",
+])
+def test_a_comma_full_stop_semicolon_or_mark_stops_the_look_back(before):
+    assert reason("a blog", before) is None
+
+
+def test_the_look_back_is_at_most_four_words():
+    assert reason("a blog", "Ideally one two three ") == SOFT          # 4 words back
+    assert reason("a blog", "Ideally one two three four ") is None     # soft word is 5 words back
+    assert words_just_before("a b c d e f ") == "c d e f"
+
+
+def test_a_near_miss_before_the_quote_does_not_trigger():
+    for before in ("Optionally ", "Ideal ", "Nice-to-haves ", "Optionality ", "Ideal-ly "):
+        assert reason("a blog", before) is None, before
+
+
+def test_nothing_before_the_quote_changes_nothing():
+    assert reason("a blog", "") is None
+    assert reason("a blog", "I need ") is None
+
+
+def test_budget_rule_still_comes_first_with_text_before():
+    assert reason("flexible budget", "Ideally ", "budget") == NO_AMOUNT
+    assert reason("Rs 40,000", "Ideally ", "budget") == SOFT

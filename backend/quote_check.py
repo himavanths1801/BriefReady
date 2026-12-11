@@ -60,12 +60,11 @@ def _at_word_edge(tidy_text, start, end):
     return True
 
 
-def find_quote(quote, text):
-    """Return the exact passage of `text` that matches `quote`, or None.
+def find_quote_span(quote, text):
+    """Where the quote is in `text`: (start, end) in the original text, or None.
 
-    The returned passage is copied from the original text, with its own
-    spacing and capitals. If the quote is found more than once, the first
-    one is returned. If it is not found, or the quote is empty, None.
+    The same search as find_quote. If the quote is found more than once, the
+    first place is returned.
     """
     if not isinstance(quote, str) or not isinstance(text, str):
         return None
@@ -81,10 +80,20 @@ def find_quote(quote, text):
     while start != -1:
         end = start + len(tidy_quote)
         if not REQUIRE_WORD_EDGES or _at_word_edge(tidy_text, start, end):
-            # Cut the passage out of the ORIGINAL text.
-            return text[positions[start]: positions[end - 1] + 1]
+            return positions[start], positions[end - 1] + 1
         start = tidy_text.find(tidy_quote, start + 1)
     return None
+
+
+def find_quote(quote, text):
+    """Return the exact passage of `text` that matches `quote`, or None.
+
+    The returned passage is copied from the original text, with its own
+    spacing and capitals. If the quote is found more than once, the first
+    one is returned. If it is not found, or the quote is empty, None.
+    """
+    span = find_quote_span(quote, text)
+    return None if span is None else text[span[0]:span[1]]
 
 
 def count_quote(quote, text):
