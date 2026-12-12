@@ -69,6 +69,7 @@ Known limits of project types:
 - The AI picks the project type and the page does not let me change it. If the guess is wrong, the checklist and the questions are for the wrong kind of project.
 - Other kinds of work, such as marketing, audio or data entry, use the general list of 5.
 - The mobile app list has no login or backend decision.
+- One phrase such as "60-second promo video" can fill only one decision, so the goal and the length can swap between runs.
 - Words like "old" are not on the vague-word list, so "it looks old" gets no question.
 - When a vague word is inside the goal quote (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.
 
