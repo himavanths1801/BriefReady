@@ -6,6 +6,7 @@ import {
   groupPoints,
   markQuotes,
   projectTypeLabel,
+  scopesenseLine,
   tryCopy,
 } from './results.js'
 
@@ -326,5 +327,33 @@ describe('projectTypeLabel', () => {
     for (const value of ['banana', '', undefined, null, 42, ['design']]) {
       expect(projectTypeLabel(value)).toBe('General')
     }
+  })
+})
+
+describe('scopesenseLine', () => {
+  it('names a website request and its 9 decisions', () => {
+    expect(scopesenseLine('website', 9)).toBe('Scopesense: Website project, 9 decisions checked')
+  })
+
+  it('names a mobile app request and its 9 decisions', () => {
+    expect(scopesenseLine('mobile app', 9)).toBe(
+      'Scopesense: Mobile app project, 9 decisions checked',
+    )
+  })
+
+  it('names a design request and its 8 decisions', () => {
+    expect(scopesenseLine('design', 8)).toBe('Scopesense: Design project, 8 decisions checked')
+  })
+
+  it('says no specific type was found for the general list', () => {
+    const line = 'Scopesense: no specific type found, general checklist, 5 decisions checked'
+    expect(scopesenseLine('other', 5)).toBe(line)
+    expect(scopesenseLine('banana', 5)).toBe(line)
+    expect(scopesenseLine(undefined, 5)).toBe(line)
+  })
+
+  it('shows nothing if the server sent no list size', () => {
+    expect(scopesenseLine('website', undefined)).toBe('')
+    expect(scopesenseLine('website', null)).toBe('')
   })
 })

@@ -6,6 +6,7 @@ import {
   groupPoints,
   markQuotes,
   projectTypeLabel,
+  scopesenseLine,
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
@@ -158,6 +159,9 @@ export default function Results({ result, analyzedText }) {
             Jump to draft
           </a>
         </div>
+        {scopesenseLine(result.project_type, m) && (
+          <p className="scopesense-line">{scopesenseLine(result.project_type, m)}</p>
+        )}
       </div>
 
       <div className="marked-request-slot">

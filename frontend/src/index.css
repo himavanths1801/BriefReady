@@ -445,6 +445,15 @@ h1 {
   font-size: 16px;
 }
 
+/* The Scopesense caption under the score note. It wraps on a narrow screen. */
+.scopesense-line {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
 /* The marked request: heading, legend and a card with the analyzed text. */
 .marked-request-slot:empty {
   display: none;
