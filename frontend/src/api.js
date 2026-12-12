@@ -27,18 +27,15 @@ export class ApiError extends Error {
   }
 }
 
-// Send the pasted text. Returns the result from the back end.
-// Throws ApiError, always with a message ready to show.
-export async function analyzeText(
-  text,
-  { fetchFn = (...args) => fetch(...args), baseUrl = API_URL } = {},
-) {
+// Send JSON to the back end and return the answer. Throws ApiError, always
+// with a message ready to show.
+async function postJson(path, payload, { fetchFn, baseUrl }) {
   let response
   try {
-    response = await fetchFn(`${baseUrl}/api/analyze`, {
+    response = await fetchFn(`${baseUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(payload),
     })
   } catch {
     throw new ApiError(UNREACHABLE_MESSAGE, 'unreachable')
@@ -60,6 +57,30 @@ export async function analyzeText(
     throw new ApiError(FALLBACK_MESSAGE, 'bad_response')
   }
   return data
+}
+
+// Send the pasted text. Returns the result from the back end.
+// Throws ApiError, always with a message ready to show.
+export async function analyzeText(
+  text,
+  { fetchFn = (...args) => fetch(...args), baseUrl = API_URL } = {},
+) {
+  return postJson('/api/analyze', { text }, { fetchFn, baseUrl })
+}
+
+// Send a client's reply. `texts` is the first request, the earlier replies,
+// then the new reply last. `points` are the points of the result on the page;
+// the back end checks them again against the texts. Returns the new result.
+// Throws ApiError, always with a message ready to show.
+export async function replyTo(
+  { projectType, texts, points },
+  { fetchFn = (...args) => fetch(...args), baseUrl = API_URL } = {},
+) {
+  return postJson(
+    '/api/reply',
+    { project_type: projectType, texts, points },
+    { fetchFn, baseUrl },
+  )
 }
 
 // The silent wake-up call. The result and any error are ignored on purpose.
