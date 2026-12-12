@@ -561,3 +561,101 @@ def test_a_budget_with_an_amount_stays_confirmed_end_to_end():
     data = post(client, "Budget is around Rs 40,000.").json()
     assert [(p["status"]) for p in data["points"]] == ["confirmed"]
     assert data["score"]["text"] == "1 of 9"
+
+
+# ---- project types end to end (fake AI) ----
+
+def analyse(ai_answer, text):
+    client, _ = make_client(FakeAI({MAIN: ai_answer}))
+    response = post(client, text)
+    assert response.status_code == 200
+    return response.json()
+
+
+LOGO_TEXT = "I need a modern logo for my bakery. Three colours, by 20 January, budget Rs 5,000."
+LOGO_AI = {"project_type": "design", "points": [
+    {"label": "Logo", "category": "goal", "quote": "logo for my bakery"},
+    {"label": "Colours", "category": "brand_assets", "quote": "Three colours"},
+    {"label": "Date", "category": "deadline", "quote": "by 20 January"},
+    {"label": "Money", "category": "budget", "quote": "budget Rs 5,000"},
+]}
+
+
+def test_a_logo_request_uses_the_design_list_and_is_scored_out_of_eight():
+    data = analyse(LOGO_AI, LOGO_TEXT)
+    assert data["project_type"] == "design"
+    assert data["score"]["m"] == 8
+    assert data["score"]["text"] == "4 of 8"
+    assert data["score"]["colour"] == "amber"
+    assert [m["key"] for m in data["missing"]] == ["deliverables", "revisions", "done"]
+    status = {p["category"]: p["status"] for p in data["points"]}
+    assert status == {"goal": "confirmed", "brand_assets": "confirmed", "deadline": "confirmed",
+                      "budget": "confirmed", "design": "unclear"}     # "modern" from the vague list
+
+
+def test_a_logo_request_is_never_asked_about_pages_or_hosting():
+    data = analyse(LOGO_AI, LOGO_TEXT)
+    questions = data["text"]["questions"]
+    assert "What do you mean by “modern”? Could you share two designs you like?" in questions
+    assert "Which files do you need, such as PNG, SVG or PDF, and in which sizes?" in questions
+    for word in ("pages", "website", "hosting", "domain"):
+        assert word not in questions.lower(), word
+        assert word not in data["text"]["brief"].lower().replace("brand assets", ""), word
+        assert word not in data["text"]["checklist"].lower(), word
+    assert "Brand assets provided" in data["text"]["checklist"]
+
+
+APP_TEXT = "Build me a mobile app for booking salon appointments, iPhone and Android, by March."
+APP_AI = {"project_type": "mobile app", "points": [
+    {"label": "Booking app", "category": "goal", "quote": "a mobile app for booking salon appointments"},
+    {"label": "Platforms", "category": "platforms", "quote": "iPhone and Android"},
+    {"label": "Date", "category": "deadline", "quote": "by March"},
+]}
+
+
+def test_a_mobile_app_request_uses_the_app_list_and_is_scored_out_of_nine():
+    data = analyse(APP_AI, APP_TEXT)
+    assert data["project_type"] == "mobile app"
+    assert data["score"]["text"] == "3 of 9"
+    assert [m["key"] for m in data["missing"]] == [
+        "screens_features", "design", "budget", "store_accounts", "revisions", "done"]
+    questions = data["text"]["questions"]
+    assert "Do you already have App Store or Google Play accounts, or would you like me to help set them up?" in questions
+    for word in ("pages", "website", "hosting", "domain"):
+        assert word not in questions.lower(), word
+
+
+def test_points_from_the_wrong_lists_keys_are_dropped():
+    ai = {"project_type": "design", "points": [
+        {"label": "Pages", "category": "pages_features", "quote": "logo for my bakery"},
+        {"label": "Logo", "category": "goal", "quote": "logo for my bakery"},
+    ]}
+    data = analyse(ai, LOGO_TEXT)
+    assert [p["category"] for p in data["points"] if p["status"] == "confirmed"] == ["goal"]
+    assert data["dropped_count"] == 1
+
+
+@pytest.mark.parametrize("answered,expected", [
+    ("banana", "other"), ("", "other"), ("Mobile App", "mobile app"), (" DESIGN ", "design"),
+    ("Website", "website"), ("landing page", "other"),
+])
+def test_only_the_listed_types_are_accepted(answered, expected):
+    data = analyse({"project_type": answered, "points": []}, "Need something done soon.")
+    assert data["project_type"] == expected
+    assert data["score"]["m"] == {"other": 5, "mobile app": 9, "design": 8, "website": 9}[expected]
+
+
+def test_an_unknown_type_uses_the_general_list_and_its_wording():
+    ai = {"project_type": "banana", "points": [
+        {"label": "Date", "category": "deadline", "quote": "by March"}]}
+    data = analyse(ai, "Need something done by March.")
+    assert data["project_type"] == "other"
+    assert [m["key"] for m in data["missing"]] == ["scope", "budget", "content", "done"]
+    assert "What exactly would you like me to make?" in data["text"]["questions"]
+
+
+def test_website_results_do_not_change():
+    data = analyse(COMMIT_AI, COMMIT_TEXT)
+    assert data["project_type"] == "website" and data["score"]["m"] == 9
+    assert "Which pages or features do you need?" not in data["text"]["questions"]   # already confirmed
+    assert "Do you already have hosting and a domain name" in data["text"]["questions"]
