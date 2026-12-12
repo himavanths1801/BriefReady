@@ -66,8 +66,10 @@ def test_system_prompt_has_the_agreed_rules():
     assert "copy it exactly, character for character" in prompt
     assert "Include a point whenever the client mentions that topic, even if their words are vague." in prompt
     assert "An empty list is fine." in prompt
-    assert "design means graphic design such as a logo, poster or brand work." in prompt
-    assert "mobile app means an app for phones." in prompt
+    assert "- website: a website, a website redesign or a landing page." in prompt
+    assert "- mobile app: an app for phones." in prompt
+    assert "- design: a logo, poster, branding or other graphic design." in prompt
+    assert "- other: anything else, or if you are not sure." in prompt
     for key in ("goal", "pages_features", "content", "design", "deadline",
                 "budget", "hosting_domain", "revisions", "done", "scope"):
         assert f"\n{key} (" in prompt
@@ -190,3 +192,52 @@ def test_retry_bad_shape_counts_as_failure():
         {"label": "Look", "category": "design", "quote": "a modern website"}]}})
     result = ai_read.retry_dropped(DROPPED, TEXT, client=fake.client(), env=KEYS)
     assert len(result) == 1
+
+
+# ---- keys grouped by project type ----
+
+def _group(prompt, project_type):
+    """The key names listed under one 'If project_type is ...' heading."""
+    marker = f'If project_type is "{project_type}", the keys are:\n'
+    block = prompt.split(marker, 1)[1].split("\n\n", 1)[0]
+    return [line.split(" (", 1)[0] for line in block.split("\n")]
+
+
+def test_prompt_lists_the_keys_of_each_project_type_in_order():
+    fake = FakeAI({MAIN: GOOD})
+    read(fake)
+    prompt = system_part(fake)
+    assert _group(prompt, "website") == [k for k, _ in ai_read.WEBSITE]
+    assert _group(prompt, "mobile app") == [k for k, _ in ai_read.MOBILE_APP]
+    assert _group(prompt, "design") == [k for k, _ in ai_read.DESIGN]
+    assert _group(prompt, "other") == [k for k, _ in ai_read.GENERAL]
+
+
+def test_a_design_group_never_offers_pages_or_hosting():
+    fake = FakeAI({MAIN: GOOD})
+    read(fake)
+    keys = _group(system_part(fake), "design")
+    assert "pages_features" not in keys and "hosting_domain" not in keys
+    assert "deliverables" in keys and "brand_assets" in keys
+
+
+def test_every_key_in_every_group_has_a_help_text():
+    for _, checklist in ai_read._KEY_GROUPS:
+        for key, _ in checklist:
+            assert ai_read.CATEGORY_HELP[key]
+
+
+def test_prompt_says_to_use_only_keys_of_the_chosen_type():
+    fake = FakeAI({MAIN: GOOD})
+    read(fake)
+    prompt = system_part(fake)
+    assert "use only the keys that belong to the project_type you chose" in prompt
+    assert "Never use a key from another project type." in prompt
+    assert prompt.index("project_type: decide this first") < prompt.index("category: use only")
+
+
+def test_prompt_still_has_no_unfilled_slots():
+    fake = FakeAI({MAIN: GOOD})
+    read(fake)
+    prompt = system_part(fake)
+    assert "{categories}" not in prompt and "{start}" not in prompt and "{end}" not in prompt

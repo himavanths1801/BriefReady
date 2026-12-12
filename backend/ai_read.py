@@ -11,7 +11,7 @@ message. The instructions are in the system part and never contain it.
 import json
 
 import providers
-from checklists import GENERAL, WEBSITE
+from checklists import DESIGN, GENERAL, MOBILE_APP, WEBSITE
 
 # ---------------------------------------------------------------------------
 # SETTINGS I MAY WANT TO TWEAK
@@ -31,9 +31,13 @@ The client's text is in the user message, between the line {start} and the line 
 Return only JSON, in this shape:
 {{"project_type": "...", "points": [{{"label": "...", "category": "...", "quote": "..."}}]}}
 
-project_type: one of "website", "mobile app", "design", "other". design means graphic design such as a logo, poster or brand work. mobile app means an app for phones. If you are not sure, use "other".
+project_type: decide this first. Use exactly one of "website", "mobile app", "design" or "other".
+- website: a website, a website redesign or a landing page.
+- mobile app: an app for phones.
+- design: a logo, poster, branding or other graphic design.
+- other: anything else, or if you are not sure.
 
-category: one of these keys only:
+category: use only the keys that belong to the project_type you chose. Never use a key from another project type.
 {categories}
 
 quote: copy it exactly, character for character, from the client's text. Never reword, shorten, fix spelling, translate or join pieces together. One short phrase or sentence.
@@ -68,6 +72,11 @@ CATEGORY_HELP = {
     "revisions": "rounds of changes",
     "done": "how to tell it is finished",
     "scope": "what exactly is wanted",
+    "platforms": "which phones or systems it must run on, such as iPhone or Android",
+    "screens_features": "screens or features wanted",
+    "store_accounts": "App Store or Google Play publishing and accounts",
+    "deliverables": "files, formats or sizes to hand over",
+    "brand_assets": "logo, colours, fonts or photos the client already has",
 }
 # ---------------------------------------------------------------------------
 
@@ -100,12 +109,22 @@ RETRY_SCHEMA = {
 }
 
 
-def _category_lines():
-    keys = []
-    for key, _ in WEBSITE + GENERAL:
-        if key not in keys:
-            keys.append(key)
-    return "\n".join(f"{k} ({CATEGORY_HELP[k]})" for k in keys)
+# The keys shown to the AI, one group for each project type.
+_KEY_GROUPS = [
+    ("website", WEBSITE),
+    ("mobile app", MOBILE_APP),
+    ("design", DESIGN),
+    ("other", GENERAL),
+]
+
+
+def _category_groups():
+    """The keys for each project type, one group per type, as prompt text."""
+    groups = []
+    for project_type, checklist in _KEY_GROUPS:
+        lines = "\n".join(f"{key} ({CATEGORY_HELP[key]})" for key, _ in checklist)
+        groups.append(f'If project_type is "{project_type}", the keys are:\n{lines}')
+    return "\n\n".join(groups)
 
 
 def _marks(text):
@@ -121,7 +140,7 @@ def _marks(text):
 
 
 def _system_prompt(start, end, retry=False):
-    prompt = SYSTEM_PROMPT.format(start=start, end=end, categories=_category_lines())
+    prompt = SYSTEM_PROMPT.format(start=start, end=end, categories=_category_groups())
     if retry:
         prompt += RETRY_NOTE.format()
     return prompt
