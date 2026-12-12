@@ -31,10 +31,16 @@
 
 ## Decision lists and Clarivue Score
 - project_type "website" uses the 9-decision list: goal, pages or features, content provider, design direction, deadline, budget, hosting and domain, revisions, what "done" means.
-- Any other type, or an unclear type, uses the general 5-item list: scope, deadline, budget, content, what "done" means. The score is out of that list's size. Scopesense later swaps in type-specific lists.
+- project_type "mobile app" uses its own 9-decision list: goal, platforms, screens or features, design direction, deadline, budget, store publishing and accounts, revisions, what "done" means.
+- project_type "design" (logo, poster, branding) uses its own 8-decision list: goal or use, deliverables and file formats, style direction, brand assets provided, deadline, budget, revisions, what "done" means.
+- Any other type, or an unclear type, uses the general 5-item list: scope, deadline, budget, content, what "done" means. The score is out of that list's size.
+- Only "website", "mobile app" and "design" have their own list. Code accepts only those names (ignoring capitals and extra spaces) and falls back to the general list for everything else. A website redesign or a landing page is "website".
+- Decisions that mean the same thing keep the same key on every list (goal, design, deadline, budget, revisions, done), so the vague-word list and the Commitment level check work on every type. Question wording is per type where it differs.
+- This Scopesense work replaces the "anything other than website uses the general list" part of Round 2 briefing answer 3. The rest of that answer stands.
 - The score is counted by code, never by the AI. Only Confirmed points count. The same request always gets the same score.
 - Thresholds are fractions in the tweakable block: red below 40%, amber from 40% up to 75%, green 75% or more.
   - 9 decisions: 0-3 red, 4-6 amber, 7-9 green.
+  - 8 items: 0-3 red, 4-5 amber, 6-8 green.
   - 5 items: 0-1 red, 2-3 amber, 4-5 green.
 - Vague-word list: English only, about 50 words, in one editable list.
 
@@ -82,7 +88,7 @@
 - Privacy filter is built first, not last.
 - "Try an example" button added.
 - "Waking up" message and silent wake-up call for the Render cold start.
-- Non-website requests use the general 5-item list in Round 2.
+- Mobile app requests have their own 9-item list and design requests (such as a logo) their own 8-item list. Other or unclear types use the general 5-item list.
 - Concrete limits and score thresholds chosen (6,000 characters, 10 requests per minute per IP, 40% and 75%).
 - A vague hit covered by an existing point's quote is skipped only when it has the same category. A hit with a different category gets its own Unclear point, so each idea has its own question.
 - Trailing punctuation is trimmed from displayed quotes.
@@ -95,6 +101,9 @@
 - On 7 December 2026 the live server's answers came from the Groq fallback in my checks, while Gemini works when I run the same code locally with the same model names. I did not find the cause.
 - The score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time.
 - I tried letting the AI judge vague words in context on a separate branch. It wrongly confirmed a genuinely vague "done fast", so I did not ship it.
+- Scopesense: the same AI call that reads the request picks one of four project types, and code accepts only the listed names. Website and mobile app use 9 decisions, design uses 8, anything else uses the general 5. The score bands for 8 items follow the same 40% and 75% fractions: 0-3 red, 4-5 amber, 6-8 green.
+- The AI prompt now lists the allowed category keys under each project type, and says that website redesigns and landing pages are "website", logos, posters and branding are "design", apps for phones are "mobile app", and unsure is "other". The AI's type choice is not checked against the text.
+- Known limit: the mobile app list has no backend or login decision.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.
