@@ -6,7 +6,7 @@ import {
   groupPoints,
   markQuotes,
   projectTypeLabel,
-  scopesenseLine,
+  scopesenseCard,
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
@@ -131,36 +131,50 @@ export default function Results({ result, analyzedText }) {
   const groups = groupPoints(result.points)
 
   const { n, m, colour, text } = result.score
+  const scopesense = scopesenseCard(result.project_type, m, result.brief)
 
   return (
     <section className="results">
-      <div className="score-summary">
-        <div className="score-top">
-          <h2 className="score-heading">
-            Clarivue score: {text}{' '}
-            <span className={`score-pill score-${colour}`}>{colour}</span>
-          </h2>
-          <p className="project-type">
-            Project type: <strong>{projectTypeLabel(result.project_type)}</strong>
-          </p>
+      <div className="summary-row">
+        <div className="score-summary">
+          <div className="score-top">
+            <h2 className="score-heading">
+              Clarivue score: {text}{' '}
+              <span className={`score-pill score-${colour}`}>{colour}</span>
+            </h2>
+            <p className="project-type">
+              Project type: <strong>{projectTypeLabel(result.project_type)}</strong>
+            </p>
+          </div>
+          <div
+            className={`score-meter score-${colour}`}
+            role="img"
+            aria-label={`${n} of ${m}, ${colour}`}
+          >
+            {Array.from({ length: m }, (_, i) => (
+              <span key={i} className={i < n ? 'segment filled' : 'segment'} />
+            ))}
+          </div>
+          <div className="score-foot">
+            <p>A higher score means more of the key decisions are settled.</p>
+            <a className="jump-link" href="#your-draft">
+              Jump to draft
+            </a>
+          </div>
         </div>
-        <div
-          className={`score-meter score-${colour}`}
-          role="img"
-          aria-label={`${n} of ${m}, ${colour}`}
-        >
-          {Array.from({ length: m }, (_, i) => (
-            <span key={i} className={i < n ? 'segment filled' : 'segment'} />
-          ))}
-        </div>
-        <div className="score-foot">
-          <p>A higher score means more of the key decisions are settled.</p>
-          <a className="jump-link" href="#your-draft">
-            Jump to draft
-          </a>
-        </div>
-        {scopesenseLine(result.project_type, m) && (
-          <p className="scopesense-line">{scopesenseLine(result.project_type, m)}</p>
+        {scopesense && (
+          <div className="scopesense-card">
+            <h2 className="scopesense-heading">Scopesense</h2>
+            <p className="scopesense-type">{scopesense.typeLine}</p>
+            <p className="scopesense-count">{scopesense.countLine}</p>
+            {scopesense.names.length > 0 && (
+              <ul className="scopesense-list">
+                {scopesense.names.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 

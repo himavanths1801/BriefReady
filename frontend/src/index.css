@@ -210,6 +210,7 @@ h1 {
 /* ------------------------------------------------------------------ */
 .input-card,
 .score-summary,
+.scopesense-card,
 .draft-card {
   padding: var(--space-5);
   border: 1px solid var(--border);
@@ -365,7 +366,8 @@ h1 {
   gap: var(--space-2) var(--space-4);
 }
 
-.score-heading {
+.score-heading,
+.scopesense-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -445,12 +447,32 @@ h1 {
   font-size: 16px;
 }
 
-/* The Scopesense caption under the score note. It wraps on a narrow screen. */
-.scopesense-line {
+/* The score card and the Scopesense card sit side by side when there is room
+   for two, and one under the other on a phone. */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.scopesense-type,
+.scopesense-count {
   margin-top: var(--space-2);
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* The decision names. Two columns when the card is wide enough, else one. */
+.scopesense-list {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+  column-width: 14rem;
+  column-gap: var(--space-5);
+}
+
+.scopesense-list li {
+  break-inside: avoid;
+  padding: 2px 0;
   overflow-wrap: anywhere;
 }
 
@@ -713,6 +735,7 @@ blockquote {
 
   .input-card,
   .score-summary,
+  .scopesense-card,
   .draft-card {
     padding: var(--space-4);
   }

@@ -139,15 +139,22 @@ export function projectTypeLabel(type) {
   return PROJECT_TYPE_LABELS[type.trim().toLowerCase()] ?? 'General'
 }
 
-// The Scopesense caption on the score card. It uses only what the server
-// sent: the project type and the size of the checklist (the M in "N of M").
-export function scopesenseLine(type, decisions) {
-  if (!Number.isFinite(decisions)) return ''
+// What the Scopesense card shows. It uses only what the server sent: the
+// project type, the size of the checklist (the M in "N of M") and the
+// decision names in the brief, which come in checklist order. Nothing is
+// guessed or hardcoded here. Returns null if the server sent no list size.
+// If it sent no names, `names` is empty and the card shows only two lines.
+export function scopesenseCard(type, decisions, brief) {
+  if (!Number.isFinite(decisions)) return null
   const label = projectTypeLabel(type)
-  if (label === 'General') {
-    return `Scopesense: no specific type found, general checklist, ${decisions} decisions checked`
-  }
-  return `Scopesense: ${label} project, ${decisions} decisions checked`
+  const typeLine =
+    label === 'General'
+      ? 'Project type: no specific type found, general checklist'
+      : `Project type: ${label} project`
+  const names = (Array.isArray(brief) ? brief : [])
+    .map((item) => item?.name)
+    .filter((name) => typeof name === 'string' && name.trim() !== '')
+  return { typeLine, countLine: `${decisions} decisions checked`, names }
 }
 
 // The starting text for the three editable blocks, exactly as the back end

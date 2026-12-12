@@ -6,7 +6,7 @@ import {
   groupPoints,
   markQuotes,
   projectTypeLabel,
-  scopesenseLine,
+  scopesenseCard,
   tryCopy,
 } from './results.js'
 
@@ -330,30 +330,96 @@ describe('projectTypeLabel', () => {
   })
 })
 
-describe('scopesenseLine', () => {
-  it('names a website request and its 9 decisions', () => {
-    expect(scopesenseLine('website', 9)).toBe('Scopesense: Website project, 9 decisions checked')
+describe('scopesenseCard', () => {
+  const brief = (names) => names.map((name, index) => ({ key: `k${index}`, name }))
+  const WEBSITE = [
+    'Goal',
+    'Pages or features',
+    'Content provider',
+    'Design direction',
+    'Deadline',
+    'Budget',
+    'Hosting and domain',
+    'Revisions',
+    'What "done" means',
+  ]
+  const APP = [
+    'Goal',
+    'Platforms',
+    'Screens or features',
+    'Design direction',
+    'Deadline',
+    'Budget',
+    'Store publishing and accounts',
+    'Revisions',
+    'What "done" means',
+  ]
+  const DESIGN = [
+    'Goal or use',
+    'Deliverables and file formats',
+    'Style direction',
+    'Brand assets provided',
+    'Deadline',
+    'Budget',
+    'Revisions',
+    'What "done" means',
+  ]
+  const GENERAL = ['Scope', 'Deadline', 'Budget', 'Content', 'What "done" means']
+
+  it('shows a website with 9 decisions, named in the order the server sent', () => {
+    expect(scopesenseCard('website', 9, brief(WEBSITE))).toEqual({
+      typeLine: 'Project type: Website project',
+      countLine: '9 decisions checked',
+      names: WEBSITE,
+    })
   })
 
-  it('names a mobile app request and its 9 decisions', () => {
-    expect(scopesenseLine('mobile app', 9)).toBe(
-      'Scopesense: Mobile app project, 9 decisions checked',
-    )
+  it('shows a mobile app with 9 decisions', () => {
+    const card = scopesenseCard('mobile app', 9, brief(APP))
+    expect(card.typeLine).toBe('Project type: Mobile app project')
+    expect(card.countLine).toBe('9 decisions checked')
+    expect(card.names).toEqual(APP)
   })
 
-  it('names a design request and its 8 decisions', () => {
-    expect(scopesenseLine('design', 8)).toBe('Scopesense: Design project, 8 decisions checked')
+  it('shows a design request with 8 decisions', () => {
+    const card = scopesenseCard('design', 8, brief(DESIGN))
+    expect(card.typeLine).toBe('Project type: Design project')
+    expect(card.countLine).toBe('8 decisions checked')
+    expect(card.names).toHaveLength(8)
+    expect(card.names[0]).toBe('Goal or use')
   })
 
-  it('says no specific type was found for the general list', () => {
-    const line = 'Scopesense: no specific type found, general checklist, 5 decisions checked'
-    expect(scopesenseLine('other', 5)).toBe(line)
-    expect(scopesenseLine('banana', 5)).toBe(line)
-    expect(scopesenseLine(undefined, 5)).toBe(line)
+  it('says no specific type was found for the general list of 5', () => {
+    const card = scopesenseCard('other', 5, brief(GENERAL))
+    expect(card.typeLine).toBe('Project type: no specific type found, general checklist')
+    expect(card.countLine).toBe('5 decisions checked')
+    expect(card.names).toEqual(GENERAL)
   })
 
-  it('shows nothing if the server sent no list size', () => {
-    expect(scopesenseLine('website', undefined)).toBe('')
-    expect(scopesenseLine('website', null)).toBe('')
+  it('treats an unknown or missing type as the general list', () => {
+    for (const type of ['banana', '', undefined, null, 42]) {
+      const card = scopesenseCard(type, 5, brief(GENERAL))
+      expect(card.typeLine).toBe('Project type: no specific type found, general checklist')
+      expect(card.countLine).toBe('5 decisions checked')
+    }
+  })
+
+  it('shows only the type and count when the server sent no decision names', () => {
+    for (const noBrief of [undefined, null, [], 'x', [{ key: 'a' }, null, { name: '  ' }]]) {
+      const card = scopesenseCard('design', 8, noBrief)
+      expect(card.names).toEqual([])
+      expect(card.typeLine).toBe('Project type: Design project')
+      expect(card.countLine).toBe('8 decisions checked')
+    }
+  })
+
+  it('shows no card if the server sent no list size', () => {
+    expect(scopesenseCard('website', undefined, brief(WEBSITE))).toBeNull()
+    expect(scopesenseCard('website', null, brief(WEBSITE))).toBeNull()
+  })
+
+  it('ignores names that are not text but keeps the rest in order', () => {
+    const card = scopesenseCard('website', 3, [{ name: 'Goal' }, { name: 5 }, { name: 'Budget' }])
+    expect(card.names).toEqual(['Goal', 'Budget'])
   })
 })
