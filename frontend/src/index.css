@@ -447,13 +447,12 @@ h1 {
   font-size: 16px;
 }
 
-/* The score card and the Scopesense card sit side by side when there is room
-   for two, and one under the other on a phone. */
+/* The score card and the Scopesense card are stacked on every screen width,
+   each one full width. */
 .summary-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: stretch;
 }
 
 .scopesense-type,
@@ -462,17 +461,24 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-/* The decision names. Two columns when the card is wide enough, else one. */
+/* The decisions as chips in a wrapped row. Neutral colours: a chip does not
+   show a status. */
 .scopesense-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin: var(--space-3) 0 0;
-  padding-left: var(--space-5);
-  column-width: 14rem;
-  column-gap: var(--space-5);
+  padding: 0;
+  list-style: none;
 }
 
-.scopesense-list li {
-  break-inside: avoid;
-  padding: 2px 0;
+.scopesense-chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 24px;
   overflow-wrap: anywhere;
 }
 

@@ -10,6 +10,7 @@ import {
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
+import { ScopesenseCard } from './Scopesense.jsx'
 
 // ---------------------------------------------------------------------------
 // SETTINGS I MAY WANT TO TWEAK
@@ -162,20 +163,7 @@ export default function Results({ result, analyzedText }) {
             </a>
           </div>
         </div>
-        {scopesense && (
-          <div className="scopesense-card">
-            <h2 className="scopesense-heading">Scopesense</h2>
-            <p className="scopesense-type">{scopesense.typeLine}</p>
-            <p className="scopesense-count">{scopesense.countLine}</p>
-            {scopesense.names.length > 0 && (
-              <ul className="scopesense-list">
-                {scopesense.names.map((name, index) => (
-                  <li key={index}>{name}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <ScopesenseCard card={scopesense} />
       </div>
 
       <div className="marked-request-slot">
