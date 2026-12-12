@@ -12,7 +12,7 @@
 2. Deploy early, so the live link works long before the deadline.
 3. Clarivue Score.
 4. Scopesense, only if everything above is done.
-- Briefback is Round 3. Do not start it in Round 2.
+- Briefback (the client's reply) was started after Round 2 closed on 8 Dec 2026. The basic version is built: a reply fills open decisions only. Nothing goes to the client.
 - If time runs short, cut the Score before touching the reliability of the core flow or the deployment.
 - If a feature is not ready, leave it out and say so. Never ship something half-built.
 
@@ -54,6 +54,7 @@
   - Hide emails as [EMAIL].
   - When in doubt about a bare number of 10 or more digits, hide it.
 - Store nothing. Do not log pasted text. No login, no database, no uploads.
+- A client's reply goes through the same filter before its AI call. The AI sees only the new reply and the list of open decisions, never the earlier texts. The server keeps nothing between requests: the page sends the earlier texts and points back, and code checks every earlier point again against its own text.
 - Once the filter is live, the page tells users the text goes to the AI provider, and asks them to leave out names and private details.
 
 ## Limits and failure
@@ -104,6 +105,10 @@
 - The AI prompt now lists the allowed category keys under each project type, and says that website redesigns and landing pages are "website", logos, posters and branding are "design", apps for phones are "mobile app", and unsure is "other". The AI's type choice is not checked against the text.
 - Known limit: the mobile app list has no backend or login decision.
 - A vague word is asked about once. If two decisions would both ask about the same word, the decision the word belongs to keeps the question (for "modern", the design decision). Points, statuses and the score do not change.
+- Briefback, basic version: the freelancer pastes the client's reply and `POST /api/reply` matches it to the open decisions (Unclear and Missing) in one AI call. Every answer needs an exact quote from the reply, checked by the same quote check. The earlier texts and points come back from the page and are checked again by code, so the server stores nothing and trusts nothing. A decision that already has a Confirmed point is never changed by a reply. Rate limiter: the same one as `/api/analyze`.
+- Briefback limits, in the tweakable block of `backend/main.py`: 5 replies for one request, 6,000 characters each (the existing limit), 20,000 characters in total, 200 earlier points. The page asks before adding a reply if any of the three text boxes was edited, because the rebuilt brief replaces them.
+- Briefback known limits: a reply fills open decisions only, so a client who changes an earlier answer is not noticed (the page says so); a bare answer like "yes" may be missed, because the AI sees the reply and the open decisions but not the earlier texts; the page keeps the replies, so a refresh loses them.
+- Briefback live check on 12 December 2026 found one bug that my unit tests had missed: a vague word that an earlier text already covered came back as a new Unclear point when a later reply was added. Fixed, with a test.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.

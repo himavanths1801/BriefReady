@@ -21,6 +21,7 @@ The freelancer pastes the client's message and gets back:
 - a list of questions to send back to the client
 - a Clarivue Score, which shows how many checklist items are actually settled
 - Scopesense: the AI picks the project type in the same call (website, mobile app, design or other), and code gives each type its own checklist and questions. A logo request is asked about file formats, not pages. Anything else uses the general list of 5.
+- Briefback: after the first analysis I can paste the client's reply. The AI matches it to the open decisions, every answer carries an exact quote from the reply, and my code checks it. Answered decisions become Confirmed and the score and chips update. I can paste more replies.
 - Commitment level: a point is marked Unclear when its quote, or the few words just before it, has a soft word (ideally, if possible, nice to have, optional, could add), and a Budget point is marked Unclear when it has no amount. This is plain code, no AI. It only lowers a point, never raises one.
 
 ## Why the quotes can be trusted
@@ -59,9 +60,25 @@ Known limits of project types:
 - Words like "old" are not on the vague-word list, so "it looks old" gets no question.
 - When a vague word is inside the goal quote (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.
 
+## Briefback: the client's reply
+
+After the first analysis, the client writes back. I paste the reply under the draft and press Add reply. One AI call matches it to the decisions that are still open (Unclear or Missing). The AI returns only answers with a category and an exact quote from the reply. My code checks every quote against the reply text with the same quote check as for the first request, and then works out the status itself: vague words, soft wording and a budget with no amount still make an answer Unclear. A decision that gets a Confirmed answer becomes Confirmed, its earlier question goes away, and the score and the Scopesense chips update. The page shows a line such as "Reply 1 answered 2 open decisions: Pages or features, Deadline", tags each point with the text it came from, and marks the quotes in the request and in each reply. Nothing is sent to the client.
+
+The server stores nothing. The page sends back the earlier texts and the earlier points. The server checks every earlier point again against the text it came from, so a changed or invented point is dropped. A reply goes through the privacy filter like the first request. The AI sees only the new reply and the list of open decisions, not the earlier texts. Replies use the same rate limit as the first request. I can add up to 5 replies of up to 6,000 characters each, 20,000 characters in total. These numbers are in the tweakable block of `backend/main.py`. If I edited the draft by hand, the page asks before adding a reply, because the rebuilt draft replaces my edits.
+
+On 12 December 2026 I ran this example locally with the real AI. The first request was "Build a modern website quickly." and the reply was "5 pages: home, about, services, contact, blog. Need it by 15 Jan. Something clean and nice." Pages and deadline became Confirmed, the score went from 0 of 9 to 2 of 9, and "clean and nice" stayed Unclear. An empty reply could not be sent, a reply that answered nothing changed nothing, and a reply with an email and a phone number reached the AI only as placeholders.
+
+Known limits of Briefback:
+
+- A reply fills open decisions only. If the client changes an earlier answer, for example a new budget, the earlier Confirmed point stays and I have to edit the draft myself. The page says so.
+- A bare answer like "yes" may be missed. The AI sees the reply and the open decisions, not the earlier texts, so it cannot know which question a "yes" belongs to.
+- The AI picks the category of each answer. The category is the one AI output that is not checked by code, so I review it.
+- The page keeps the replies. If I refresh the page, they are gone.
+- Quotes are checked against the pasted reply only. Details behind a link or in an attachment are not read.
+
 ## Privacy
 
-The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The text is not stored and is never written to the server logs.
+The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The same is true for a client's reply. The text is not stored and is never written to the server logs.
 
 ## Tech stack
 
