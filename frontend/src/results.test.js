@@ -1,12 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  answeredByReply,
+  blocksEdited,
   blocksFromResult,
   buildCopyAll,
   categoryName,
   groupPoints,
   markQuotes,
   projectTypeLabel,
+  replyNote,
   scopesenseCard,
+  sourceCards,
+  sourceLabel,
+  sourceOf,
+  sourceTag,
   tryCopy,
 } from './results.js'
 
@@ -422,5 +429,138 @@ describe('scopesenseCard', () => {
   it('ignores names that are not text but keeps the rest in order', () => {
     const card = scopesenseCard('website', 3, [{ name: 'Goal' }, { name: 5 }, { name: 'Budget' }])
     expect(names(card)).toEqual(['Goal', 'Budget'])
+  })
+})
+
+describe('sources of points', () => {
+  it('treats a point with no source as from the request', () => {
+    expect(sourceOf({ quote: 'x' })).toBe(0)
+    expect(sourceOf({ source: 2 })).toBe(2)
+    expect(sourceOf({ source: -1 })).toBe(0)
+    expect(sourceOf({ source: '1' })).toBe(0)
+    expect(sourceOf(null)).toBe(0)
+  })
+
+  it('names the sources', () => {
+    expect(sourceLabel(0)).toBe('The request')
+    expect(sourceLabel(2)).toBe('Reply 2')
+    expect(sourceTag({})).toBe('From the request')
+    expect(sourceTag({ source: 1 })).toBe('From reply 1')
+  })
+
+  it('makes one card per text, each with only its own points', () => {
+    const points = [
+      { quote: 'modern', source: 0 },
+      { quote: 'quickly' },
+      { quote: 'by 15 Jan', source: 1 },
+      { quote: 'two rounds', source: 2 },
+    ]
+    const cards = sourceCards(['Build a modern website quickly', 'Need it by 15 Jan', 'Two rounds'], points)
+    expect(cards.map((c) => [c.source, c.label])).toEqual([
+      [0, 'The request'],
+      [1, 'Reply 1'],
+      [2, 'Reply 2'],
+    ])
+    expect(cards[0].points.map((p) => p.quote)).toEqual(['modern', 'quickly'])
+    expect(cards[1].points.map((p) => p.quote)).toEqual(['by 15 Jan'])
+    expect(cards[2].points.map((p) => p.quote)).toEqual(['two rounds'])
+    expect(cards[1].text).toBe('Need it by 15 Jan')
+  })
+
+  it('marks a reply with its own points and does not mark the request with them', () => {
+    const cards = sourceCards(['Build a website', 'Need it by 15 Jan'], [
+      { quote: 'by 15 Jan', status: 'confirmed', source: 1 },
+    ])
+    const marked = (card) => markQuotes(card.text, card.points).filter((p) => p.kind)
+    expect(marked(cards[0])).toEqual([])
+    expect(marked(cards[1]).map((p) => p.text)).toEqual(['by 15 Jan'])
+  })
+
+  it('gives no cards when there is no text', () => {
+    expect(sourceCards(undefined, [])).toEqual([])
+  })
+})
+
+describe('what a reply answered', () => {
+  const brief = (states) => states.map(([key, name, state]) => ({ key, name, state }))
+  const before = brief([
+    ['goal', 'Goal', 'missing'],
+    ['pages_features', 'Pages or features', 'missing'],
+    ['deadline', 'Deadline', 'unclear'],
+    ['budget', 'Budget', 'confirmed'],
+  ])
+
+  it('lists the decisions that became confirmed, in checklist order', () => {
+    const after = brief([
+      ['goal', 'Goal', 'missing'],
+      ['pages_features', 'Pages or features', 'confirmed'],
+      ['deadline', 'Deadline', 'confirmed'],
+      ['budget', 'Budget', 'confirmed'],
+    ])
+    expect(answeredByReply(before, after)).toEqual(['Pages or features', 'Deadline'])
+  })
+
+  it('does not list a decision that was already confirmed', () => {
+    expect(answeredByReply(before, before)).toEqual([])
+  })
+
+  it('does not list a decision that is still unclear', () => {
+    const after = brief([
+      ['goal', 'Goal', 'unclear'],
+      ['pages_features', 'Pages or features', 'missing'],
+      ['deadline', 'Deadline', 'unclear'],
+      ['budget', 'Budget', 'confirmed'],
+    ])
+    expect(answeredByReply(before, after)).toEqual([])
+  })
+
+  it('copes with a missing brief', () => {
+    expect(answeredByReply(undefined, undefined)).toEqual([])
+    expect(answeredByReply(null, brief([['goal', 'Goal', 'confirmed']]))).toEqual(['Goal'])
+  })
+
+  it('says what a reply answered', () => {
+    expect(replyNote(1, ['Pages or features', 'Deadline'])).toBe(
+      'Reply 1 answered 2 open decisions: Pages or features, Deadline.',
+    )
+    expect(replyNote(2, ['Deadline'])).toBe('Reply 2 answered 1 open decision: Deadline.')
+  })
+
+  it('says so when a reply answered nothing', () => {
+    expect(replyNote(3, [])).toBe('Reply 3 did not answer any open decision.')
+  })
+
+  it('matches the score: the number answered is the rise in N', () => {
+    const after = brief([
+      ['goal', 'Goal', 'confirmed'],
+      ['pages_features', 'Pages or features', 'confirmed'],
+      ['deadline', 'Deadline', 'unclear'],
+      ['budget', 'Budget', 'confirmed'],
+    ])
+    const n = (b) => b.filter((x) => x.state === 'confirmed').length
+    expect(answeredByReply(before, after)).toHaveLength(n(after) - n(before))
+  })
+})
+
+describe('blocksEdited', () => {
+  const result = { text: { brief: 'B', checklist: 'C', questions: 'Q' } }
+
+  it('is false when nothing was changed', () => {
+    expect(blocksEdited({ brief: 'B', checklist: 'C', questions: 'Q' }, result)).toBe(false)
+  })
+
+  it('is true when any one of the three boxes was changed', () => {
+    expect(blocksEdited({ brief: 'B!', checklist: 'C', questions: 'Q' }, result)).toBe(true)
+    expect(blocksEdited({ brief: 'B', checklist: 'C2', questions: 'Q' }, result)).toBe(true)
+    expect(blocksEdited({ brief: 'B', checklist: 'C', questions: '' }, result)).toBe(true)
+  })
+
+  it('is false again if the edit is undone', () => {
+    expect(blocksEdited({ brief: 'B', checklist: 'C', questions: 'Q' }, result)).toBe(false)
+  })
+
+  it('counts a missing box as empty', () => {
+    expect(blocksEdited({}, { text: {} })).toBe(false)
+    expect(blocksEdited({}, result)).toBe(true)
   })
 })

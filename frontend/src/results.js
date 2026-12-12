@@ -161,6 +161,66 @@ export function scopesenseCard(type, decisions, brief) {
   return { typeLine, countLine: `${decisions} decisions checked`, items }
 }
 
+// ---------------------------------------------------------------------------
+// Briefback: a client's reply
+// ---------------------------------------------------------------------------
+
+// Which text a point came from: 0 is the first request, 1 is the first reply,
+// and so on. A point with no source (the first analysis) is from the request.
+export function sourceOf(point) {
+  const source = point?.source
+  return Number.isInteger(source) && source >= 0 ? source : 0
+}
+
+export function sourceLabel(source) {
+  return source === 0 ? 'The request' : `Reply ${source}`
+}
+
+// The tag beside a point, such as "From reply 2".
+export function sourceTag(point) {
+  const source = sourceOf(point)
+  return source === 0 ? 'From the request' : `From reply ${source}`
+}
+
+// One card of text for each source, each marked with its own points.
+// `texts` is the first request, then the replies. Returns
+// [{ source, label, text, points }], in order.
+export function sourceCards(texts, points) {
+  return (texts ?? []).map((text, source) => ({
+    source,
+    label: sourceLabel(source),
+    text,
+    points: (points ?? []).filter((point) => sourceOf(point) === source),
+  }))
+}
+
+// The decisions a reply settled: the names of the decisions that are
+// confirmed in the new brief and were not in the old one. The state comes
+// from the server (the same rule the score counts).
+export function answeredByReply(oldBrief, newBrief) {
+  const was = new Set(
+    (Array.isArray(oldBrief) ? oldBrief : [])
+      .filter((item) => item?.state === 'confirmed')
+      .map((item) => item.key),
+  )
+  return (Array.isArray(newBrief) ? newBrief : [])
+    .filter((item) => item?.state === 'confirmed' && !was.has(item.key))
+    .map((item) => item.name)
+}
+
+// The line shown above the results after a reply.
+export function replyNote(replyNumber, names) {
+  if (names.length === 0) return `Reply ${replyNumber} did not answer any open decision.`
+  const count = names.length === 1 ? '1 open decision' : `${names.length} open decisions`
+  return `Reply ${replyNumber} answered ${count}: ${names.join(', ')}.`
+}
+
+// True if any of the three text boxes was changed from what the server sent.
+export function blocksEdited(blocks, result) {
+  const original = blocksFromResult(result)
+  return Object.keys(original).some((key) => (blocks?.[key] ?? '') !== original[key])
+}
+
 // The starting text for the three editable blocks, exactly as the back end
 // sent it. Anything missing becomes an empty string.
 export function blocksFromResult(result) {
