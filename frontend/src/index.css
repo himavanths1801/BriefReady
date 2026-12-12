@@ -505,6 +505,23 @@ h1 {
   font-size: 14px;
 }
 
+/* The link flag note under the Scopesense card. */
+.link-note {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.link-note-list {
+  margin-top: var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.link-note-list li {
+  overflow-wrap: anywhere;
+}
+
 /* Text for screen readers only. */
 .visually-hidden {
   position: absolute;

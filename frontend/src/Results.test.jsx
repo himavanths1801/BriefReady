@@ -1,0 +1,52 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import Results from './Results.jsx'
+
+const RESULT = {
+  project_type: 'website',
+  provider_used: 'fake',
+  points: [
+    { label: 'Goal', category: 'goal', quote: 'modern website', status: 'unclear' },
+    { label: 'Deadline', category: 'deadline', quote: 'by 15 Jan', status: 'confirmed' },
+  ],
+  dropped_count: 0,
+  missing: [{ key: 'budget', name: 'Budget' }],
+  score: { n: 1, m: 9, text: '1 of 9', colour: 'red' },
+  brief: [
+    { key: 'goal', name: 'Goal', state: 'unclear', text: 'Goal: “modern website” (To be confirmed)' },
+    { key: 'deadline', name: 'Deadline', state: 'confirmed', text: 'Deadline: “by 15 Jan”' },
+    { key: 'budget', name: 'Budget', state: 'missing', text: 'Budget: To be confirmed' },
+  ],
+  checklist: [{ key: 'goal', name: 'Goal', text: '[ ] Goal: To be confirmed' }],
+  questions: [{ key: 'budget', name: 'Budget', kind: 'missing', text: 'What budget do you have in mind?' }],
+  text: { brief: 'Draft brief', checklist: 'Deliverables checklist', questions: 'Questions for the client' },
+}
+
+const render = (result) =>
+  renderToStaticMarkup(<Results result={result} texts={['Need a modern website by 15 Jan']} />)
+
+// everything except the link note
+const withoutNote = (html) => html.replace(/<div class="link-note".*?<\/ul><\/div>/s, '')
+
+describe('link note on the results page', () => {
+  it('shows the note only when the result has links', () => {
+    expect(render({ ...RESULT, links: [] })).not.toContain('link-note')
+    expect(render(RESULT)).not.toContain('link-note') // an older answer with no links field
+    const html = render({ ...RESULT, links: ['https://example.com/a'] })
+    expect(html).toContain('link-note')
+    expect(html).toContain('This request has a link.')
+    expect(html).toContain('https://example.com/a')
+  })
+
+  it('puts the note right after the Scopesense card', () => {
+    const html = render({ ...RESULT, links: ['https://example.com/a'] })
+    expect(html.indexOf('scopesense-card')).toBeLessThan(html.indexOf('link-note'))
+  })
+
+  it('leaves the score, the statuses and the chips the same with and without the note', () => {
+    const plain = render({ ...RESULT, links: [] })
+    const flagged = render({ ...RESULT, links: ['https://example.com/a'] })
+    expect(flagged).toContain('Clarivue score: 1 of 9')
+    expect(withoutNote(flagged)).toBe(plain)
+  })
+})

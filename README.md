@@ -74,7 +74,13 @@ Known limits of Briefback:
 - A bare answer like "yes" may be missed. The AI sees the reply and the open decisions, not the earlier texts, so it cannot know which question a "yes" belongs to.
 - The AI picks the category of each answer. The category is the one AI output that is not checked by code, so I review it.
 - The page keeps the replies. If I refresh the page, they are gone.
-- Quotes are checked against the pasted reply only. Details behind a link or in an attachment are not read.
+- Quotes are checked against the pasted reply only. Details in an attachment are not read. Links are flagged, not read (see the link flag below).
+
+## Link flag
+
+Flagged, not read: if the first request has a link (text that starts with http://, https:// or www.), the page shows a small note under the Scopesense card, and the questions for the client get one more question per link. The flag does not read the link. I never open it, and the AI does not see or decide anything about it. It also changes no point, status or score.
+
+How it works: plain code in `backend/links.py`. Trailing punctuation (. , ) ; ! and a few more) is cut off, repeats are removed, and at most 3 links are kept. Only the first request is checked, not the replies. `/api/analyze` and `/api/reply` return the links in a `links` list. Digits inside a link are not hidden by the privacy filter, so a link is never changed into a phone or card placeholder. Emails inside a link are still hidden. The cost is that a real phone number written inside a link goes to the AI unchanged.
 
 ## Privacy
 
@@ -94,7 +100,7 @@ Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and G
 
 ## Tested on real posts
 
-On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, style words on requests that use the general list get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
+On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, style words on requests that use the general list get no question, details behind a link are flagged, not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
 
 I then retested on three public posts and four short test texts on my local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
 

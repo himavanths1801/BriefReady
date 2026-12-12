@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ScopesenseCard } from './Scopesense.jsx'
+import { LinkNote, ScopesenseCard } from './Scopesense.jsx'
 import { scopesenseCard } from './results.js'
 
 // a decision is {name, state}; a plain name is a decision that is not confirmed
@@ -144,5 +144,38 @@ describe('ScopesenseCard confirmed chips', () => {
     expect(html).toContain('9 decisions checked')
     expect(html).not.toContain('<ul')
     expect(html).not.toContain('scopesense-key')
+  })
+})
+
+describe('LinkNote', () => {
+  it('shows nothing when there are no links', () => {
+    expect(renderToStaticMarkup(<LinkNote links={[]} />)).toBe('')
+    expect(renderToStaticMarkup(<LinkNote links={undefined} />)).toBe('')
+    expect(renderToStaticMarkup(<LinkNote links={null} />)).toBe('')
+  })
+
+  it('shows the note and the link text for one link', () => {
+    const html = renderToStaticMarkup(<LinkNote links={['https://example.com/a']} />)
+    expect(html).toContain(
+      'This request has a link. BriefReady cannot read what is behind it. Ask the client to paste those details.',
+    )
+    expect(html).toContain('https://example.com/a')
+  })
+
+  it('shows every link and says links when there are several', () => {
+    const html = renderToStaticMarkup(<LinkNote links={['https://a.example.com', 'www.b.example.com']} />)
+    expect(html).toContain('This request has links.')
+    expect(html).toContain('https://a.example.com')
+    expect(html).toContain('www.b.example.com')
+  })
+
+  it('shows a link as plain text, not as something to click', () => {
+    const html = renderToStaticMarkup(<LinkNote links={['https://example.com/a']} />)
+    expect(html).not.toContain('<a ')
+  })
+
+  it('does not run a link that looks like html', () => {
+    const html = renderToStaticMarkup(<LinkNote links={['https://x.com/<b>']} />)
+    expect(html).not.toContain('<b>')
   })
 })

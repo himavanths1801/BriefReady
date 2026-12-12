@@ -35,3 +35,26 @@ export function ScopesenseCard({ card }) {
     </div>
   )
 }
+
+// The link flag: a small note under the Scopesense card when the request has
+// links. I cannot read what is behind a link, so the note tells the freelancer
+// to ask for those details. The links are shown as plain text, not clickable.
+// It changes no point, status or score. No links, no note.
+export function LinkNote({ links }) {
+  if (!Array.isArray(links) || links.length === 0) return null
+  const many = links.length > 1
+  return (
+    <div className="link-note" role="note">
+      <p>
+        {many
+          ? 'This request has links. BriefReady cannot read what is behind them. Ask the client to paste those details.'
+          : 'This request has a link. BriefReady cannot read what is behind it. Ask the client to paste those details.'}
+      </p>
+      <ul className="link-note-list">
+        {links.map((link, index) => (
+          <li key={index}>{link}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}

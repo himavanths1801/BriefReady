@@ -161,12 +161,13 @@ def build_checklist(review_result, project_type):
     return lines
 
 
-def build_questions(review_result, project_type):
+def build_questions(review_result, project_type, links=()):
     """The questions for the client: {key, name, kind, text}.
 
     One per open decision. Confirmed decisions get none, except that a point
     lowered for soft wording is asked about on its own (see commitment.py).
-    An empty list means nothing to ask.
+    One more per flagged link, after the others (kind "link"), because I
+    cannot read what is behind a link. An empty list means nothing to ask.
     """
     questions = []
 
@@ -203,6 +204,9 @@ def build_questions(review_result, project_type):
         if soft:
             add(s, "unclear", t.QUESTION_SOFT.format(
                 quotes=t.join_quotes([p["quote"] for p in soft])))
+    for link in links:
+        questions.append({"key": "link", "name": "Link", "kind": "link",
+                          "text": t.QUESTION_LINK.format(link=link)})
     return questions
 
 

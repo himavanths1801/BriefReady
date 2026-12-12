@@ -13,6 +13,8 @@ Names are NOT filtered. The page asks users to remove names first.
 
 import re
 
+import links
+
 # ---------------------------------------------------------------------------
 # RULES AND PATTERNS (all in this block)
 # Order of work: email, labelled account number, international phone (+),
@@ -144,12 +146,18 @@ def _find_hidden_spans(text):
     """Return a list of (start, end, kind) for everything to hide."""
     spans = []
     ranges = _find_budget_ranges(text)
+    # Digits inside a link are part of the link, not a phone or card number.
+    # Emails are still hidden everywhere.
+    link_spans = links.find_link_spans(text)
 
     def free(start, end):
         return all(end <= s or start >= e for s, e, _ in spans)
 
     def add(start, end, kind, check_budget=True, respect_ranges=False):
         if not free(start, end):
+            return
+        if kind != "EMAIL" and any(start < l_end and end > l_start
+                                   for l_start, l_end in link_spans):
             return
         if check_budget:
             if _looks_like_budget(text, start, end):

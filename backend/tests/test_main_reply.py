@@ -49,7 +49,7 @@ def test_a_good_reply_returns_the_same_shape_as_analyze():
     assert response.status_code == 200
     data = response.json()
     assert set(data) == {"project_type", "provider_used", "points", "dropped_count",
-                         "missing", "score", "brief", "checklist", "questions", "text"}
+                         "missing", "score", "brief", "checklist", "questions", "links", "text"}
     states = {b["key"]: b["state"] for b in data["brief"]}
     assert states["pages_features"] == "confirmed" and states["deadline"] == "confirmed"
     assert data["score"]["text"] == "2 of 9"

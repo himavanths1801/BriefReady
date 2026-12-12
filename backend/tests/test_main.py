@@ -70,7 +70,7 @@ def test_full_request_returns_the_expected_shape():
     body = response.json()
     assert set(body) == {
         "project_type", "provider_used", "points", "dropped_count", "missing",
-        "score", "brief", "checklist", "questions", "text",
+        "score", "brief", "checklist", "questions", "links", "text",
     }
     assert body["project_type"] == "website"
     assert body["provider_used"] == f"gemini/{MAIN}"

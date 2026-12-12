@@ -13,7 +13,7 @@ import {
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
-import { ScopesenseCard } from './Scopesense.jsx'
+import { LinkNote, ScopesenseCard } from './Scopesense.jsx'
 
 // ---------------------------------------------------------------------------
 // SETTINGS I MAY WANT TO TWEAK
@@ -200,6 +200,7 @@ export default function Results({
           </div>
         </div>
         <ScopesenseCard card={scopesense} />
+        <LinkNote links={result.links} />
       </div>
 
       <div className="marked-request-slot">

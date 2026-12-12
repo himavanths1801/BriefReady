@@ -15,6 +15,7 @@ import time
 
 import ai_read
 import builders
+import links
 import points
 import privacy_filter
 import replies
@@ -62,7 +63,9 @@ def analyze(text, client=None, env=None, clock=time.monotonic, retry_skip_after=
     result = points.review(kept + recovered, filtered, project_type)
     brief = builders.build_brief(result, project_type)
     checklist = builders.build_checklist(result, project_type)
-    questions = builders.build_questions(result, project_type)
+    # The link flag works on the original text, not the filtered text. No AI.
+    found_links = links.find_links(text)
+    questions = builders.build_questions(result, project_type, found_links)
     response = {
         "project_type": project_type,
         "provider_used": answer["provider_used"],
@@ -73,11 +76,14 @@ def analyze(text, client=None, env=None, clock=time.monotonic, retry_skip_after=
         "brief": brief,
         "checklist": checklist,
         "questions": questions,
+        "links": found_links,
         "text": builders.to_text(brief, checklist, questions),
     }
 
-    # e. put the real values back
-    return _restore_all(response, mapping)
+    # e. put the real values back (the links come from the original text)
+    restored = _restore_all(response, mapping)
+    restored["links"] = found_links
+    return restored
 
 
 # ---------------------------------------------------------------------------
@@ -146,7 +152,9 @@ def reply(project_type, texts, carried, client=None, env=None,
     }
     brief = builders.build_brief(result, project_type)
     checklist = builders.build_checklist(result, project_type)
-    questions = builders.build_questions(result, project_type)
+    # The flag stays: it comes from the first request only, never a reply.
+    found_links = links.find_links(texts[0])
+    questions = builders.build_questions(result, project_type, found_links)
     return {
         "project_type": project_type,
         "provider_used": provider_used,
@@ -157,5 +165,6 @@ def reply(project_type, texts, carried, client=None, env=None,
         "brief": brief,
         "checklist": checklist,
         "questions": questions,
+        "links": found_links,
         "text": builders.to_text(brief, checklist, questions),
     }

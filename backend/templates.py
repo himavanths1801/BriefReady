@@ -112,6 +112,7 @@ QUESTION_UNCLEAR_BY_TYPE = {
 # Questions for a Confirmed-looking point that was lowered to Unclear.
 # {quotes} is the client's own words for that point.
 QUESTION_SOFT = "You said {quotes}. Is this required, or a nice-to-have?"
+QUESTION_LINK = "You shared a link ({link}). I cannot read what is behind it. Could you paste the details here?"
 QUESTION_NO_AMOUNT = "You said {quotes}. What amount or range do you have in mind?"
 # ---------------------------------------------------------------------------
 
