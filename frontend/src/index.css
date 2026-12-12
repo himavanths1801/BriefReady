@@ -520,6 +520,7 @@ h1 {
 
 /* Briefback: the line about the last reply, the reply box and the sources. */
 .reply-result-note {
+  margin-bottom: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
