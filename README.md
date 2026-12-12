@@ -80,7 +80,7 @@ Known limits of Briefback:
 
 Flagged, not read: if the first request has a link (text that starts with http://, https:// or www.), the page shows a small note under the Scopesense card, and the questions for the client get one more question per link. The flag does not read the link. I never open it, and the AI does not see or decide anything about it. It also changes no point, status or score.
 
-How it works: plain code in `backend/links.py`. Trailing punctuation (. , ) ; ! and a few more) is cut off, repeats are removed, and at most 3 links are kept. Only the first request is checked, not the replies. `/api/analyze` and `/api/reply` return the links in a `links` list. Digits inside a link are not hidden by the privacy filter, so a link is never changed into a phone or card placeholder. Emails inside a link are still hidden. The cost is that a real phone number written inside a link goes to the AI unchanged.
+How it works: plain code in `backend/links.py`. Trailing punctuation (. , ) ; ! and a few more) is cut off, repeats are removed, and at most 3 links are kept. Only the first request is checked, not the replies. `/api/analyze` and `/api/reply` return the links in a `links` list. The link is found in the original text. Numbers inside a link, such as a phone number in a wa.me link, are hidden from the AI like any other number, and emails inside a link are hidden too. The page and the question show the original link with the real digits.
 
 ## Privacy
 

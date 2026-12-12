@@ -77,21 +77,22 @@ def test_capital_letters_still_count():
 
 # ---- the privacy filter ---------------------------------------------------
 
-def test_digits_in_a_link_are_not_a_phone_number():
-    text = "See https://example.com/post/9876543210 for the style"
-    out, mapping = hide(text)
-    assert out == text and mapping == {}
+def test_digits_in_a_link_are_hidden_like_any_other_phone_number():
+    out, mapping = hide("See https://example.com/post/9876543210 for the style")
+    assert out == "See https://example.com/post/[PHONE_1] for the style"
+    assert mapping == {"[PHONE_1]": "9876543210"}
 
 
-def test_digits_in_a_link_are_not_an_account_number():
-    text = "Look at https://example.com/account/123456789012 please"
-    out, mapping = hide(text)
-    assert out == text and mapping == {}
+def test_an_account_number_in_a_link_is_hidden():
+    out, mapping = hide("Look at https://example.com/account-123456789012 please")
+    assert out == "Look at https://example.com/account-[CARD_1] please"
+    assert mapping == {"[CARD_1]": "123456789012"}
 
 
-def test_a_long_id_in_a_www_link_stays():
-    text = "Ours: www.example.com/id/12345678901234567890."
-    assert hide(text)[0] == text
+def test_a_long_id_in_a_www_link_is_hidden():
+    out, mapping = hide("Ours: www.example.com/id/12345678901234567890.")
+    assert out == "Ours: www.example.com/id/[CARD_1]."
+    assert mapping == {"[CARD_1]": "12345678901234567890"}
 
 
 def test_a_phone_number_next_to_a_link_is_still_hidden():
@@ -148,12 +149,44 @@ def test_link_questions_come_after_all_the_other_questions():
     assert result["text"]["questions"].splitlines()[-1].startswith(f"{len(kinds)}. You shared a link")
 
 
-def test_the_ai_gets_the_link_text_unchanged():
-    text = "Build a website like https://example.com/post/9876543210 quickly."
+def test_the_ai_gets_a_placeholder_but_the_page_gets_the_original_link():
+    link = "https://example.com/post/9876543210"
+    result, fake = analyze(f"Build a website like {link} quickly.")
+    body = fake.requests[0].content.decode()  # recorded, not guessed
+    assert "9876543210" not in body
+    assert "https://example.com/post/[PHONE_1]" in body
+    assert result["links"] == [link]
+    link_question = [q["text"] for q in result["questions"] if q["kind"] == "link"]
+    assert link_question == [
+        f"You shared a link ({link}). I cannot read what is behind it. "
+        "Could you paste the details here?"
+    ]
+    assert link in result["text"]["questions"]
+
+
+def test_a_wa_me_link_and_a_tel_number_never_reach_the_ai():
+    wa = "https://wa.me/919876543210"
+    text = f"Build a website. Chat with me at {wa} or call tel:+919123456789 or tel:9988776655."
     result, fake = analyze(text)
     body = fake.requests[0].content.decode()
-    assert "https://example.com/post/9876543210" in body
-    assert result["links"] == ["https://example.com/post/9876543210"]
+    for digits in ("919876543210", "9123456789", "9988776655"):
+        assert digits not in body
+    assert "https://wa.me/[PHONE_1]" in body
+    assert "tel:[PHONE_2]" in body and "tel:[PHONE_3]" in body
+    # the page still gets the original link, with the real digits
+    assert result["links"] == [wa]
+    assert f"You shared a link ({wa})." in result["text"]["questions"]
+    assert "[PHONE_" not in result["text"]["questions"]
+
+
+def test_a_link_with_digits_in_a_reply_is_hidden_from_the_ai_too():
+    request = "Build a modern website quickly."
+    first, _ = analyze(request)
+    fake = FakeAI({MAIN: {"answers": []}})
+    pipeline.reply("website", [request, "Chat: https://wa.me/919876543210"], first["points"],
+                   client=fake.client(), env=KEYS)
+    body = fake.requests[0].content.decode()
+    assert "919876543210" not in body and "https://wa.me/[PHONE_1]" in body
 
 
 def test_the_link_flag_does_not_change_the_score_or_any_status():

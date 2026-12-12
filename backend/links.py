@@ -1,6 +1,6 @@
 """Link flag: find links in the client's request. Plain code, no AI.
 
-find_link_spans(text) -> [(start, end), ...]   every link, for the privacy filter
+find_link_spans(text) -> [(start, end), ...]   where every link sits in the text
 find_links(text)      -> [link, ...]           the links to flag (max MAX_LINKS)
 
 BriefReady cannot read what is behind a link. The flag only tells the
