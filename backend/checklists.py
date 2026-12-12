@@ -4,8 +4,9 @@ Every request is checked against one list of decisions the freelancer
 needs from the client. Each decision has a fixed key (used in code and in
 the AI's category field) and a display name (shown on the page).
 
-A website request uses the 9-decision list. Any other type, or an unclear
-type, uses the general 5-item list.
+A website request uses the 9-decision list, a mobile app request the 9-item
+app list and a design request (such as a logo) the 8-item design list. Any
+other type, or an unclear type, uses the general 5-item list.
 """
 
 # ---------------------------------------------------------------------------
@@ -24,6 +25,33 @@ WEBSITE = [
     ("done", "What \"done\" means"),
 ]
 
+# Mobile app. The keys goal, design, deadline, budget, revisions and done are
+# the same as on the website list, so the vague words and the budget check
+# work without any change.
+MOBILE_APP = [
+    ("goal", "Goal"),
+    ("platforms", "Platforms"),
+    ("screens_features", "Screens or features"),
+    ("design", "Design direction"),
+    ("deadline", "Deadline"),
+    ("budget", "Budget"),
+    ("store_accounts", "Store publishing and accounts"),
+    ("revisions", "Revisions"),
+    ("done", "What \"done\" means"),
+]
+
+# Design, such as a logo, poster or brand work. 8 decisions.
+DESIGN = [
+    ("goal", "Goal or use"),
+    ("deliverables", "Deliverables and file formats"),
+    ("design", "Style direction"),
+    ("brand_assets", "Brand assets provided"),
+    ("deadline", "Deadline"),
+    ("budget", "Budget"),
+    ("revisions", "Revisions"),
+    ("done", "What \"done\" means"),
+]
+
 GENERAL = [
     ("scope", "Scope"),
     ("deadline", "Deadline"),
@@ -34,18 +62,36 @@ GENERAL = [
 
 # The project type that gets the 9-decision list.
 WEBSITE_TYPE = "website"
+
+# The only project types that have their own list. Anything else is General.
+CHECKLISTS = {
+    WEBSITE_TYPE: WEBSITE,
+    "mobile app": MOBILE_APP,
+    "design": DESIGN,
+}
 # ---------------------------------------------------------------------------
+
+
+def list_name(project_type):
+    """The project type code accepts: "website", "mobile app", "design" or "general".
+
+    Capitals and extra spaces are ignored. Anything not on the list, including
+    None, a number or "other", is "general".
+    """
+    if isinstance(project_type, str):
+        name = project_type.strip().lower()
+        if name in CHECKLISTS:
+            return name
+    return "general"
 
 
 def get_checklist(project_type):
     """Return the list of (key, display name) for this project type.
 
-    "website" gets the 9-item list. Anything else (including None or a
-    type I do not know) gets the general 5-item list.
+    Only the types in CHECKLISTS have their own list. Anything else
+    (including None or a type I do not know) gets the general 5-item list.
     """
-    if isinstance(project_type, str) and project_type.strip().lower() == WEBSITE_TYPE:
-        return WEBSITE
-    return GENERAL
+    return CHECKLISTS.get(list_name(project_type), GENERAL)
 
 
 def category_keys(project_type):
