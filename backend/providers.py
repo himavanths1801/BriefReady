@@ -38,8 +38,16 @@ ENV_GROQ_MODEL = "GROQ_MODEL"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
-# 0 means: the same text should give the same answer as often as possible.
-TEMPERATURE = 0
+# How repeatable the answers are. None means "do not send this setting".
+# Gemini: Google strongly advises keeping the default temperature for Gemini 3.x
+# models (lower values can degrade answers), so none is sent. A fixed seed is
+# sent, which Google supports as a best effort.
+# Groq: 0 is the lowest temperature. A fixed seed is sent, best effort.
+# Neither provider guarantees the same answer every time.
+GEMINI_TEMPERATURE = None
+GEMINI_SEED = 7
+GROQ_TEMPERATURE = 0
+GROQ_SEED = 7
 # ---------------------------------------------------------------------------
 
 
@@ -90,6 +98,12 @@ def _gemini_schema(schema):
     return schema
 
 
+def _set_if_given(target, name, value):
+    """Add a setting to a request body, unless it is None."""
+    if value is not None:
+        target[name] = value
+
+
 def _build_request(kind, model, key, system_prompt, user_prompt, schema):
     """Return (url, headers, body) for one provider."""
     if kind == "gemini":
@@ -99,17 +113,17 @@ def _build_request(kind, model, key, system_prompt, user_prompt, schema):
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
             "generationConfig": {
-                "temperature": TEMPERATURE,
                 "responseMimeType": "application/json",
                 "responseSchema": _gemini_schema(schema),
             },
         }
+        _set_if_given(body["generationConfig"], "temperature", GEMINI_TEMPERATURE)
+        _set_if_given(body["generationConfig"], "seed", GEMINI_SEED)
     else:
         url = GROQ_URL
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         body = {
             "model": model,
-            "temperature": TEMPERATURE,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -119,6 +133,8 @@ def _build_request(kind, model, key, system_prompt, user_prompt, schema):
                 "json_schema": {"name": "brief_points", "strict": True, "schema": schema},
             },
         }
+        _set_if_given(body, "temperature", GROQ_TEMPERATURE)
+        _set_if_given(body, "seed", GROQ_SEED)
     return url, headers, body
 
 

@@ -164,3 +164,65 @@ def test_reply_parts_marked_as_thought_are_ignored():
     ]}}]})
     fake = FakeAI({MAIN: reply})
     assert call(fake)[0] == OK
+
+
+# ---- repeatability settings (temperature and seed) ----
+
+def bodies_for_all_three(monkeypatch=None):
+    """Make every provider be asked once: the first two fail, so Groq is reached."""
+    fake = FakeAI({MAIN: status(500), FALLBACK: status(500), GROQ: OK})
+    call(fake)
+    assert fake.models_called() == [MAIN, FALLBACK, GROQ]
+    return [fake.body(i) for i in range(3)]
+
+
+def test_every_provider_gets_the_seed_and_temperature_from_the_settings_block():
+    main, fallback, groq = bodies_for_all_three()
+    for body in (main, fallback):                       # the two Gemini models
+        config = body["generationConfig"]
+        assert config["seed"] == providers.GEMINI_SEED
+        assert ("temperature" in config) == (providers.GEMINI_TEMPERATURE is not None)
+        if providers.GEMINI_TEMPERATURE is not None:
+            assert config["temperature"] == providers.GEMINI_TEMPERATURE
+    assert groq["seed"] == providers.GROQ_SEED
+    assert groq["temperature"] == providers.GROQ_TEMPERATURE
+
+
+def test_gemini_is_not_sent_a_temperature_because_google_advises_the_default():
+    # If this ever changes on purpose, change the settings block and this test together.
+    assert providers.GEMINI_TEMPERATURE is None
+    main, fallback, _ = bodies_for_all_three()
+    assert "temperature" not in main["generationConfig"]
+    assert "temperature" not in fallback["generationConfig"]
+
+
+def test_groq_gets_the_lowest_temperature():
+    assert providers.GROQ_TEMPERATURE == 0
+    assert bodies_for_all_three()[2]["temperature"] == 0
+
+
+def test_changed_settings_reach_the_request_body(monkeypatch):
+    monkeypatch.setattr(providers, "GEMINI_TEMPERATURE", 0.4)
+    monkeypatch.setattr(providers, "GEMINI_SEED", 123)
+    monkeypatch.setattr(providers, "GROQ_TEMPERATURE", 0.2)
+    monkeypatch.setattr(providers, "GROQ_SEED", 456)
+    main, fallback, groq = bodies_for_all_three()
+    for body in (main, fallback):
+        assert body["generationConfig"]["temperature"] == 0.4
+        assert body["generationConfig"]["seed"] == 123
+    assert groq["temperature"] == 0.2 and groq["seed"] == 456
+
+
+def test_a_setting_of_none_is_left_out_of_the_body(monkeypatch):
+    for name in ("GEMINI_TEMPERATURE", "GEMINI_SEED", "GROQ_TEMPERATURE", "GROQ_SEED"):
+        monkeypatch.setattr(providers, name, None)
+    main, _, groq = bodies_for_all_three()
+    assert "temperature" not in main["generationConfig"] and "seed" not in main["generationConfig"]
+    assert "temperature" not in groq and "seed" not in groq
+
+
+def test_the_seed_is_the_same_on_every_call():
+    fake = FakeAI({MAIN: OK})
+    call(fake)
+    call(fake)
+    assert fake.body(0)["generationConfig"]["seed"] == fake.body(1)["generationConfig"]["seed"]
