@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { analyzeText, wakeUp } from './api.js'
+import { analyzeText, replyTo, wakeUp } from './api.js'
+import { answeredByReply, replyNote } from './results.js'
 import Results from './Results.jsx'
 import { EXAMPLE_REQUEST } from './examples.js'
 import { AlertIcon, InfoIcon, LogoMark } from './icons.jsx'
@@ -26,6 +27,13 @@ export default function App() {
   // the box afterwards does not change the marked card.
   const [analyzedText, setAnalyzedText] = useState('')
   const [error, setError] = useState('')
+  // Briefback: the replies pasted so far, the line about the last one, and
+  // the state of the reply that is being added.
+  const [replies, setReplies] = useState([])
+  const [note, setNote] = useState('')
+  const [replyRunning, setReplyRunning] = useState(false)
+  const [replyWaking, setReplyWaking] = useState(false)
+  const [replyError, setReplyError] = useState('')
   const slowTimer = useRef(null)
 
   // The silent wake-up call. The result and any error are ignored.
@@ -35,6 +43,13 @@ export default function App() {
 
   // Stop the timer if the page goes away while waiting.
   useEffect(() => () => clearTimeout(slowTimer.current), [])
+
+  // After a reply is added, go back to the top of the review page.
+  useEffect(() => {
+    if (replies.length > 0) {
+      document.getElementById('results-top')?.scrollIntoView({ block: 'start' })
+    }
+  }, [replies.length])
 
   const tooLong = text.length > MAX_CHARS
   const canAnalyze = text.trim() !== '' && !tooLong && !running
@@ -46,6 +61,10 @@ export default function App() {
     setAnalyzedText('')
     setError('')
     setSlow(false)
+    setReplies([])
+    setNote('')
+    setReplyError('')
+    setReplyWaking(false)
   }
 
   // Put the example in the box. It does not run the analysis. The old result
@@ -76,6 +95,33 @@ export default function App() {
       clearTimeout(slowTimer.current)
       setRunning(false)
       setSlow(false)
+    }
+  }
+
+  // Add a client's reply. The earlier texts and points go back to the server,
+  // which checks the points again. On success the new result replaces the
+  // old one and the page shows what the reply answered. On failure the old
+  // result stays.
+  async function handleAddReply(replyText) {
+    setReplyRunning(true)
+    setReplyError('')
+    slowTimer.current = setTimeout(() => setReplyWaking(true), SLOW_AFTER_MS)
+    try {
+      const data = await replyTo({
+        projectType: result.project_type,
+        texts: [analyzedText, ...replies, replyText],
+        points: result.points,
+      })
+      const number = replies.length + 1
+      setNote(replyNote(number, answeredByReply(result.brief, data.brief)))
+      setReplies([...replies, replyText])
+      setResult(data)
+    } catch (err) {
+      setReplyError(err.message)
+    } finally {
+      clearTimeout(slowTimer.current)
+      setReplyRunning(false)
+      setReplyWaking(false)
     }
   }
 
@@ -179,7 +225,18 @@ export default function App() {
         </div>
       )}
 
-      {result && <Results result={result} analyzedText={analyzedText} />}
+      {result && (
+        <Results
+          key={replies.length}
+          result={result}
+          texts={[analyzedText, ...replies]}
+          note={note}
+          onAddReply={handleAddReply}
+          replyRunning={replyRunning}
+          replyWaking={replyWaking}
+          replyError={replyError}
+        />
+      )}
 
       <footer className="site-footer">
         Built for CodeAstra India 2026 ·{' '}

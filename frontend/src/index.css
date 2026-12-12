@@ -518,6 +518,50 @@ h1 {
   border: 0;
 }
 
+/* Briefback: the line about the last reply, the reply box and the sources. */
+.reply-result-note {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  overflow-wrap: anywhere;
+}
+
+.reply-card .draft-note {
+  margin-bottom: var(--space-3);
+}
+
+.reply-error {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-card);
+  background: var(--error-tint);
+  color: var(--error-text);
+}
+
+.marked-source + .marked-source {
+  margin-top: var(--space-4);
+}
+
+.source-label {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.point-source {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 /* The marked request: heading, legend and a card with the analyzed text. */
 .marked-request-slot:empty {
   display: none;

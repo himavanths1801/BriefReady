@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  blocksEdited,
   blocksFromResult,
   buildCopyAll,
   categoryName,
@@ -7,6 +8,8 @@ import {
   markQuotes,
   projectTypeLabel,
   scopesenseCard,
+  sourceCards,
+  sourceTag,
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
@@ -16,6 +19,12 @@ import { ScopesenseCard } from './Scopesense.jsx'
 // SETTINGS I MAY WANT TO TWEAK
 // ---------------------------------------------------------------------------
 const COPIED_MS = 2000 // how long a button says "Copied"
+const MAX_CHARS = 6000 // must match MAX_CHARS in backend/main.py
+const MAX_REPLIES = 5 // must match MAX_REPLIES in backend/main.py
+const REPLY_NOTE =
+  'A reply fills open decisions only. If the client changes an earlier answer, edit the brief yourself.'
+const EDITED_WARNING =
+  'Adding a reply rebuilds the brief and replaces your edits. Add reply anyway?'
 const COPY_FAILED_MESSAGE = 'Could not copy. Select the text and copy it yourself.'
 
 // The three editable blocks, in the order they are shown and copied.
@@ -32,7 +41,7 @@ function countText(n, suffix = '') {
 
 // One group of points: a heading with an icon and a count, then each point
 // or "None". The icon and the word say the status, not just the colour.
-function PointGroup({ kind, title, icon, points, brief }) {
+function PointGroup({ kind, title, icon, points, brief, showSource }) {
   return (
     <div className={`point-group point-group-${kind}`}>
       <h3>
@@ -50,6 +59,7 @@ function PointGroup({ kind, title, icon, points, brief }) {
               <span className="point-category">
                 ({categoryName(point.category, brief)})
               </span>
+              {showSource && <span className="point-source">{sourceTag(point)}</span>}
               <blockquote>
                 “<span className={`mark-${kind}`}>{point.quote}</span>”
               </blockquote>
@@ -89,7 +99,17 @@ function DraftTextarea({ id, value, onChange }) {
 // Shows one finished result. The three text blocks can be edited. The edits
 // live only in this component. When a new request starts, App removes this
 // component, so the old result and the edits are gone.
-export default function Results({ result, analyzedText }) {
+export default function Results({
+  result,
+  texts,
+  note,
+  onAddReply,
+  replyRunning,
+  replyWaking,
+  replyError,
+}) {
+  const hasReplies = texts.length > 1
+  const [replyText, setReplyText] = useState('')
   const [blocks, setBlocks] = useState(() => blocksFromResult(result))
   // Which button was pressed last, and what happened: { target, status }
   const [copyState, setCopyState] = useState(null)
@@ -129,13 +149,29 @@ export default function Results({ result, analyzedText }) {
     ) : null
   }
 
+  const replyTooLong = replyText.length > MAX_CHARS
+  const canReply = replyText.trim() !== '' && !replyTooLong && !replyRunning
+  const replyLimitReached = texts.length - 1 >= MAX_REPLIES
+
+  // Ask once if the three boxes were edited, because the rebuilt brief
+  // replaces them. If nothing was edited, add the reply straight away.
+  function handleReply() {
+    if (blocksEdited(blocks, result) && !window.confirm(EDITED_WARNING)) return
+    onAddReply(replyText)
+  }
+
   const groups = groupPoints(result.points)
 
   const { n, m, colour, text } = result.score
   const scopesense = scopesenseCard(result.project_type, m, result.brief)
 
   return (
-    <section className="results">
+    <section className="results" id="results-top">
+      {note && (
+        <p className="reply-result-note" role="status">
+          {note}
+        </p>
+      )}
       <div className="summary-row">
         <div className="score-summary">
           <div className="score-top">
@@ -167,9 +203,11 @@ export default function Results({ result, analyzedText }) {
       </div>
 
       <div className="marked-request-slot">
-        {analyzedText && (
+        {texts[0] && (
           <>
-            <h2 className="section-heading">Your request, with quotes marked</h2>
+            <h2 className="section-heading">
+              {hasReplies ? 'The request and replies, with quotes marked' : 'Your request, with quotes marked'}
+            </h2>
             <p className="quote-legend">
               <span>
                 <span className="mark-confirmed">Confirmed</span> said clearly
@@ -178,17 +216,22 @@ export default function Results({ result, analyzedText }) {
                 <span className="mark-unclear">Unclear</span> said, but vague
               </span>
             </p>
-            <div className="marked-card">
-              {markQuotes(analyzedText, result.points).map((piece, index) =>
-                piece.kind ? (
-                  <span key={index} className={`mark-${piece.kind}`}>
-                    {piece.text}
-                  </span>
-                ) : (
-                  piece.text
-                ),
-              )}
-            </div>
+            {sourceCards(texts, result.points).map((card) => (
+              <div key={card.source} className="marked-source">
+                {hasReplies && <h3 className="source-label">{card.label}</h3>}
+                <div className="marked-card">
+                  {markQuotes(card.text, card.points).map((piece, index) =>
+                    piece.kind ? (
+                      <span key={index} className={`mark-${piece.kind}`}>
+                        {piece.text}
+                      </span>
+                    ) : (
+                      piece.text
+                    ),
+                  )}
+                </div>
+              </div>
+            ))}
           </>
         )}
       </div>
@@ -201,6 +244,7 @@ export default function Results({ result, analyzedText }) {
           icon={<CheckCircleIcon />}
           points={groups.confirmed}
           brief={result.brief}
+          showSource={hasReplies}
         />
         <PointGroup
           kind="unclear"
@@ -208,6 +252,7 @@ export default function Results({ result, analyzedText }) {
           icon={<QuestionIcon />}
           points={groups.unclear}
           brief={result.brief}
+          showSource={hasReplies}
         />
         <div className="point-group point-group-missing">
           <h3>
@@ -268,6 +313,63 @@ export default function Results({ result, analyzedText }) {
           {failureNote('all')}
         </div>
       </div>
+
+      <h2 id="client-reply" className="section-heading">
+        The client's reply
+      </h2>
+      {replyLimitReached ? (
+        <p className="draft-note">
+          That is the most replies I can add ({MAX_REPLIES}). Press Start over to begin a new
+          request.
+        </p>
+      ) : (
+        <div className="input-card reply-card">
+          <p className="draft-note">
+            Paste what the client wrote back. I match it to the decisions that are still open.{' '}
+            {REPLY_NOTE}
+          </p>
+          <label htmlFor="reply">Client's reply</label>
+          <textarea
+            id="reply"
+            rows={5}
+            value={replyText}
+            placeholder="Paste the client's reply here."
+            onChange={(event) => setReplyText(event.target.value)}
+          />
+          <p className={replyTooLong ? 'counter counter-error' : 'counter'}>
+            {replyText.length.toLocaleString('en-US')} / {MAX_CHARS.toLocaleString('en-US')}
+            {replyTooLong && ' (too long)'}
+          </p>
+          <div className="buttons button-row">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={handleReply}
+              disabled={!canReply}
+            >
+              Add reply
+            </button>
+          </div>
+          {replyRunning && (
+            <div className="status-message" role="status">
+              <p className="status-title">
+                {replyWaking
+                  ? 'The server was asleep and is waking up. This can take up to 30 seconds.'
+                  : "Reading the client's reply..."}
+              </p>
+              <div className="progress-bar">
+                <span className="progress-segment" />
+              </div>
+              <p className="status-note">You can leave this page open. Your text is safe in the box.</p>
+            </div>
+          )}
+          {replyError && (
+            <p className="reply-error" role="alert">
+              {replyError} Your reply is still in the box. Press Add reply to try again.
+            </p>
+          )}
+        </div>
+      )}
     </section>
   )
 }
