@@ -3,12 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { ScopesenseCard } from './Scopesense.jsx'
 import { scopesenseCard } from './results.js'
 
-const brief = (names) => names.map((name, index) => ({ key: `k${index}`, name }))
+// a decision is {name, state}; a plain name is a decision that is not confirmed
+const brief = (names) =>
+  names.map((n, index) =>
+    typeof n === 'string' ? { key: `k${index}`, name: n, state: 'missing' } : { key: `k${index}`, ...n },
+  )
 const render = (type, size, names) =>
   renderToStaticMarkup(<ScopesenseCard card={scopesenseCard(type, size, brief(names))} />)
 
 // the text of every <li>, in order
-const chips = (html) => [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1])
+// the visible name of every <li>, in order (check mark and hidden text removed)
+const chips = (html) =>
+  [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) =>
+    m[1].replace(/<svg.*?<\/svg>/g, '').replace(/<span class="visually-hidden">.*?<\/span>/g, ''),
+  )
+const items = (html) => [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[0])
 
 describe('ScopesenseCard', () => {
   it('shows the heading, the type line and the count line', () => {
@@ -27,7 +36,7 @@ describe('ScopesenseCard', () => {
     const html = render('website', 9, ['Goal', 'Budget'])
     expect(html).toMatch(/<ul class="scopesense-list" role="list" aria-label="Decisions checked">/)
     expect(html.match(/<li /g)).toHaveLength(2)
-    expect(html).toContain('<li class="scopesense-chip">Goal</li>')
+    expect(html).toContain('<li class="scopesense-chip">Goal<span')
   })
 
   it('renders 9, 8 and 5 chips for the three list sizes', () => {
@@ -63,5 +72,77 @@ describe('ScopesenseCard', () => {
   it('gives the chips no status class, so they are never red, amber or green', () => {
     const html = render('website', 9, ['Goal', 'Budget'])
     expect(html).not.toMatch(/red|amber|green|score-/)
+  })
+})
+
+// Real checklist data: the same shape the server sends in `brief`.
+const D = (name, state) => ({ name, state })
+const runs = {
+  none: [D('Goal', 'missing'), D('Deadline', 'unclear'), D('Budget', 'missing')],
+  some: [D('Goal', 'confirmed'), D('Deadline', 'unclear'), D('Budget', 'confirmed'), D('Content', 'missing')],
+  all: [D('Goal', 'confirmed'), D('Deadline', 'confirmed'), D('Budget', 'confirmed')],
+}
+const confirmedCount = (html) => items(html).filter((li) => li.includes('is-confirmed')).length
+const draw = (decisions) =>
+  renderToStaticMarkup(
+    <ScopesenseCard card={scopesenseCard('website', decisions.length, decisions.map((d, i) => ({ key: `k${i}`, ...d })))} />,
+  )
+// N is what the score counts: decisions with a Confirmed point. The server
+// puts exactly those decisions in state "confirmed" in the brief.
+const nOfScore = (decisions) => decisions.filter((d) => d.state === 'confirmed').length
+
+describe('ScopesenseCard confirmed chips', () => {
+  it.each(Object.entries(runs))('fills as many chips as the score counts (%s)', (_, decisions) => {
+    expect(confirmedCount(draw(decisions))).toBe(nOfScore(decisions))
+  })
+
+  it('has 0 filled chips when nothing is confirmed, and all filled when all are', () => {
+    expect(confirmedCount(draw(runs.none))).toBe(0)
+    expect(confirmedCount(draw(runs.all))).toBe(3)
+  })
+
+  it('does not fill a decision that has only Unclear points', () => {
+    const html = draw([D('Deadline', 'unclear')])
+    expect(confirmedCount(html)).toBe(0)
+    expect(html).toContain(' not confirmed yet')
+  })
+
+  it('fills a decision that has a Confirmed point, even with an Unclear one too', () => {
+    // the server says "confirmed" when a decision has any Confirmed point
+    const html = draw([D('Budget', 'confirmed')])
+    expect(confirmedCount(html)).toBe(1)
+  })
+
+  it('adds hidden text after each name: confirmed or not confirmed yet', () => {
+    const lis = items(draw(runs.some))
+    expect(lis[0]).toContain('<span class="visually-hidden"> confirmed</span>')
+    expect(lis[1]).toContain('<span class="visually-hidden"> not confirmed yet</span>')
+    expect(lis[2]).toContain('<span class="visually-hidden"> confirmed</span>')
+    expect(lis[3]).toContain('<span class="visually-hidden"> not confirmed yet</span>')
+  })
+
+  it('puts the check mark on confirmed chips only', () => {
+    const lis = items(draw(runs.some))
+    expect(lis.map((li) => li.includes('<svg'))).toEqual([true, false, true, false])
+  })
+
+  it('keeps the visible names and their order, and the list structure', () => {
+    const html = draw(runs.some)
+    expect(chips(html)).toEqual(['Goal', 'Deadline', 'Budget', 'Content'])
+    expect(html).toContain('<ul class="scopesense-list" role="list" aria-label="Decisions checked">')
+  })
+
+  it('shows the key line once, under the chips, and nothing else', () => {
+    const html = draw(runs.some)
+    expect(html.match(/scopesense-key/g)).toHaveLength(1)
+    expect(html).toContain("Filled = confirmed from the client&#x27;s own words")
+    expect(html.indexOf('</ul>')).toBeLessThan(html.indexOf('scopesense-key'))
+  })
+
+  it('shows no chips and no key line when the server sent no decisions', () => {
+    const html = renderToStaticMarkup(<ScopesenseCard card={scopesenseCard('website', 9, [])} />)
+    expect(html).toContain('9 decisions checked')
+    expect(html).not.toContain('<ul')
+    expect(html).not.toContain('scopesense-key')
   })
 })

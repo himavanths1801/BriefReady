@@ -331,6 +331,7 @@ describe('projectTypeLabel', () => {
 })
 
 describe('scopesenseCard', () => {
+  const names = (card) => card.items.map((item) => item.name)
   const brief = (names) => names.map((name, index) => ({ key: `k${index}`, name }))
   const WEBSITE = [
     'Goal',
@@ -370,7 +371,7 @@ describe('scopesenseCard', () => {
     expect(scopesenseCard('website', 9, brief(WEBSITE))).toEqual({
       typeLine: 'Project type: Website project',
       countLine: '9 decisions checked',
-      names: WEBSITE,
+      items: WEBSITE.map((name) => ({ name, confirmed: false })),
     })
   })
 
@@ -378,22 +379,22 @@ describe('scopesenseCard', () => {
     const card = scopesenseCard('mobile app', 9, brief(APP))
     expect(card.typeLine).toBe('Project type: Mobile app project')
     expect(card.countLine).toBe('9 decisions checked')
-    expect(card.names).toEqual(APP)
+    expect(names(card)).toEqual(APP)
   })
 
   it('shows a design request with 8 decisions', () => {
     const card = scopesenseCard('design', 8, brief(DESIGN))
     expect(card.typeLine).toBe('Project type: Design project')
     expect(card.countLine).toBe('8 decisions checked')
-    expect(card.names).toHaveLength(8)
-    expect(card.names[0]).toBe('Goal or use')
+    expect(names(card)).toHaveLength(8)
+    expect(names(card)[0]).toBe('Goal or use')
   })
 
   it('says no specific type was found for the general list of 5', () => {
     const card = scopesenseCard('other', 5, brief(GENERAL))
     expect(card.typeLine).toBe('Project type: no specific type found, general checklist')
     expect(card.countLine).toBe('5 decisions checked')
-    expect(card.names).toEqual(GENERAL)
+    expect(names(card)).toEqual(GENERAL)
   })
 
   it('treats an unknown or missing type as the general list', () => {
@@ -407,7 +408,7 @@ describe('scopesenseCard', () => {
   it('shows only the type and count when the server sent no decision names', () => {
     for (const noBrief of [undefined, null, [], 'x', [{ key: 'a' }, null, { name: '  ' }]]) {
       const card = scopesenseCard('design', 8, noBrief)
-      expect(card.names).toEqual([])
+      expect(names(card)).toEqual([])
       expect(card.typeLine).toBe('Project type: Design project')
       expect(card.countLine).toBe('8 decisions checked')
     }
@@ -420,6 +421,6 @@ describe('scopesenseCard', () => {
 
   it('ignores names that are not text but keeps the rest in order', () => {
     const card = scopesenseCard('website', 3, [{ name: 'Goal' }, { name: 5 }, { name: 'Budget' }])
-    expect(card.names).toEqual(['Goal', 'Budget'])
+    expect(names(card)).toEqual(['Goal', 'Budget'])
   })
 })
