@@ -5,8 +5,9 @@ needs from the client. Each decision has a fixed key (used in code and in
 the AI's category field) and a display name (shown on the page).
 
 A website request uses the 9-decision list, a mobile app request the 9-item
-app list and a design request (such as a logo) the 8-item design list. Any
-other type, or an unclear type, uses the general 5-item list.
+app list, a design request (such as a logo) the 8-item design list, a video
+request the 9-item video list and a writing request the 9-item writing list.
+Any other type, or an unclear type, uses the general 5-item list.
 """
 
 # ---------------------------------------------------------------------------
@@ -52,6 +53,35 @@ DESIGN = [
     ("done", "What \"done\" means"),
 ]
 
+# Video, such as editing, reels, animation, motion graphics or video ads.
+# 9 decisions. goal, deadline, budget, revisions and done keep their usual keys.
+VIDEO = [
+    ("goal", "Goal"),
+    ("length_count", "Length and number of videos"),
+    ("footage_script", "Footage, script and music"),
+    ("style", "Style direction"),
+    ("platform_format", "Platform and format"),
+    ("deadline", "Deadline"),
+    ("budget", "Budget"),
+    ("revisions", "Revisions"),
+    ("done", "What \"done\" means"),
+]
+
+# Writing, such as articles, blog posts, copywriting, ebooks, proofreading or
+# translation. 9 decisions. goal, deadline, budget, revisions, done and
+# content keep the keys they have on the other lists.
+WRITING = [
+    ("goal", "Goal"),
+    ("content_type_length", "Kind of piece and length"),
+    ("topic_sources", "Topic and sources"),
+    ("tone_audience", "Tone and audience"),
+    ("deadline", "Deadline"),
+    ("budget", "Budget"),
+    ("revisions", "Revisions"),
+    ("done", "What \"done\" means"),
+    ("content", "What the client supplies"),
+]
+
 GENERAL = [
     ("scope", "Scope"),
     ("deadline", "Deadline"),
@@ -68,12 +98,14 @@ CHECKLISTS = {
     WEBSITE_TYPE: WEBSITE,
     "mobile app": MOBILE_APP,
     "design": DESIGN,
+    "video": VIDEO,
+    "writing": WRITING,
 }
 # ---------------------------------------------------------------------------
 
 
 def list_name(project_type):
-    """The project type code accepts: "website", "mobile app", "design" or "general".
+    """The project type code accepts: "website", "mobile app", "design", "video", "writing" or "general".
 
     Capitals and extra spaces are ignored. Anything not on the list, including
     None, a number or "other", is "general".

@@ -45,7 +45,7 @@ CHECKLIST_OPEN = "[ ] {name}: {tbc}"
 NO_QUESTIONS = "No open questions. Everything is confirmed."
 
 # Question for a decision that is Missing (the client said nothing about it).
-# One for every decision key in both checklists.
+# One for every decision key in every checklist.
 QUESTION_MISSING = {
     "goal": "What do you want this website to achieve?",
     "pages_features": "Which pages or features do you need?",
@@ -74,7 +74,7 @@ QUESTION_UNCLEAR = {
     "scope": "What do you mean by {quotes}? What exactly would you like me to make?",
 }
 
-# Wording for the Mobile app and Design lists. A key not listed here uses the
+# Wording for the Mobile app, Design, Video and Writing lists. A key not listed here uses the
 # shared wording above (deadline, budget, revisions and done read the same for
 # every type). Website and General never use these.
 QUESTION_MISSING_BY_TYPE = {
@@ -93,6 +93,23 @@ QUESTION_MISSING_BY_TYPE = {
     },
 }
 
+QUESTION_MISSING_BY_TYPE["video"] = {
+    "goal": "What do you want this video to achieve?",
+    "length_count": "How long should the video be, and how many videos do you need?",
+    "footage_script": "Who will provide the footage, script and music?",
+    "style": "Do you have a style in mind, such as the pace, music or look? Examples of videos you like would help me.",
+    "platform_format": "Where will you publish it, such as YouTube or Instagram? Do you need a certain aspect ratio or resolution?",
+    "done": "What should I hand over when the video is finished, such as the file format and resolution?",
+}
+QUESTION_MISSING_BY_TYPE["writing"] = {
+    "goal": "What is this writing for, and what should it achieve?",
+    "content_type_length": "What kind of piece do you need, and how long should it be? For example, one article of 1,000 words.",
+    "topic_sources": "What is the topic? Will you supply the facts, or should I research them and give sources?",
+    "tone_audience": "Who is the audience, and what tone do you want? Examples of writing you like would help me.",
+    "done": "How should I deliver it, such as a Word file or a Google Doc? Do you have any originality or AI-check requirements?",
+    "content": "What will you give me to work from, such as notes, brand voice guidelines or examples?",
+}
+
 QUESTION_UNCLEAR_BY_TYPE = {
     "mobile app": {
         "goal": "What do you mean by {quotes}? What should the app achieve for you?",
@@ -107,6 +124,23 @@ QUESTION_UNCLEAR_BY_TYPE = {
         "design": "What do you mean by {quotes}? Could you share two designs you like?",
         "brand_assets": "What do you mean by {quotes}? Which logo, colours, fonts or photos should I use?",
     },
+}
+
+QUESTION_UNCLEAR_BY_TYPE["video"] = {
+    "goal": "What do you mean by {quotes}? What should the video achieve for you?",
+    "length_count": "What do you mean by {quotes}? How long should the video be, and how many do you need?",
+    "footage_script": "What do you mean by {quotes}? Who will provide the footage, script and music?",
+    "style": "What do you mean by {quotes}? Could you share two videos you like?",
+    "platform_format": "What do you mean by {quotes}? Where will you publish it, and in which format?",
+    "done": "What do you mean by {quotes}? What should I hand over when the video is finished?",
+}
+QUESTION_UNCLEAR_BY_TYPE["writing"] = {
+    "goal": "What do you mean by {quotes}? What should this writing achieve for you?",
+    "content_type_length": "What do you mean by {quotes}? What kind of piece do you need, and how long should it be?",
+    "topic_sources": "What do you mean by {quotes}? What is the topic, and who will supply the facts?",
+    "tone_audience": "What do you mean by {quotes}? Could you share two pieces of writing you like?",
+    "done": "What do you mean by {quotes}? How should I deliver it, and are there any originality or AI-check requirements?",
+    "content": "What do you mean by {quotes}? What will you give me to work from?",
 }
 
 # Questions for a Confirmed-looking point that was lowered to Unclear.

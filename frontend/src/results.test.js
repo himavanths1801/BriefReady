@@ -318,10 +318,12 @@ describe('markQuotes', () => {
 })
 
 describe('projectTypeLabel', () => {
-  it('names the four project types', () => {
+  it('names the five project types and the general one', () => {
     expect(projectTypeLabel('website')).toBe('Website')
     expect(projectTypeLabel('mobile app')).toBe('Mobile app')
     expect(projectTypeLabel('design')).toBe('Design')
+    expect(projectTypeLabel('video')).toBe('Video')
+    expect(projectTypeLabel('writing')).toBe('Writing')
     expect(projectTypeLabel('other')).toBe('General')
   })
 
@@ -372,6 +374,28 @@ describe('scopesenseCard', () => {
     'Revisions',
     'What "done" means',
   ]
+  const VIDEO = [
+    'Goal',
+    'Length and number of videos',
+    'Footage, script and music',
+    'Style direction',
+    'Platform and format',
+    'Deadline',
+    'Budget',
+    'Revisions',
+    'What "done" means',
+  ]
+  const WRITING = [
+    'Goal',
+    'Kind of piece and length',
+    'Topic and sources',
+    'Tone and audience',
+    'Deadline',
+    'Budget',
+    'Revisions',
+    'What "done" means',
+    'What the client supplies',
+  ]
   const GENERAL = ['Scope', 'Deadline', 'Budget', 'Content', 'What "done" means']
 
   it('shows a website with 9 decisions, named in the order the server sent', () => {
@@ -395,6 +419,25 @@ describe('scopesenseCard', () => {
     expect(card.countLine).toBe('8 decisions checked')
     expect(names(card)).toHaveLength(8)
     expect(names(card)[0]).toBe('Goal or use')
+  })
+
+  it('shows a video request with 9 decisions', () => {
+    const card = scopesenseCard('video', 9, brief(VIDEO))
+    expect(card.typeLine).toBe('Project type: Video project')
+    expect(card.countLine).toBe('9 decisions checked')
+    expect(names(card)).toEqual(VIDEO)
+  })
+
+  it('shows a writing request with 9 decisions', () => {
+    const card = scopesenseCard('writing', 9, brief(WRITING))
+    expect(card.typeLine).toBe('Project type: Writing project')
+    expect(card.countLine).toBe('9 decisions checked')
+    expect(names(card)).toEqual(WRITING)
+  })
+
+  it('ignores capitals and spaces in the video and writing types', () => {
+    expect(scopesenseCard(' Video ', 9, brief(VIDEO)).typeLine).toBe('Project type: Video project')
+    expect(scopesenseCard('WRITING', 9, brief(WRITING)).typeLine).toBe('Project type: Writing project')
   })
 
   it('says no specific type was found for the general list of 5', () => {

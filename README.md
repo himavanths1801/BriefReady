@@ -20,7 +20,7 @@ The freelancer pastes the client's message and gets back:
 - a checklist of what needs to be delivered
 - a list of questions to send back to the client
 - a Clarivue Score, which shows how many checklist items are actually settled
-- Scopesense: the AI picks the project type in the same call (website, mobile app, design or other), and code gives each type its own checklist and questions. A logo request is asked about file formats, not pages. Anything else uses the general list of 5.
+- Scopesense: the AI picks the project type in the same call (website, mobile app, design, video, writing or other), and code gives each type its own checklist and questions. A logo request is asked about file formats, not pages, and a video request about length and footage. Anything else uses the general list of 5.
 - Briefback: after the first analysis I can paste the client's reply. The AI matches it to the open decisions, every answer carries an exact quote from the reply, and my code checks it. Answered decisions become Confirmed and the score and chips update. I can paste more replies.
 - Commitment level: a point is marked Unclear when its quote, or the few words just before it, has a soft word (ideally, if possible, nice to have, optional, could add), and a Budget point is marked Unclear when it has no amount. This is plain code, no AI. It only lowers a point, never raises one.
 
@@ -51,11 +51,23 @@ Known limits of this check:
 
 ## Project types
 
-The AI picks one of four types: website, mobile app, design or other. Code accepts only those names. A website redesign or a landing page is a website, and a logo, poster or branding is design. Website and mobile app requests are checked against 9 decisions, design against 8, and anything else against the general 5. The score is out of that number. Each type has its own questions, so a logo client is never asked how many pages they want.
+The AI picks one of six types: website, mobile app, design, video, writing or other. Code accepts only those names. A website redesign or a landing page is a website, and website copy that comes with a website build is also a website. A logo, poster or branding is design. Videos, editing, reels, animation, motion graphics and video ads are video. Articles, blog posts, copywriting, ebooks, scripts for reading, proofreading and translation are writing. Each type has its own checklist, and the score is out of its size:
+
+| Type | Decisions |
+|---|---|
+| Website | 9 |
+| Mobile app | 9 |
+| Design | 8 |
+| Video | 9 |
+| Writing | 9 |
+| General (anything else) | 5 |
+
+Video: goal, length and number of videos, footage, script and music, style direction, platform and format, deadline, budget, revisions, what "done" means. Writing: goal, kind of piece and length, topic and sources, tone and audience, deadline, budget, revisions, what "done" means, what the client supplies. Each type has its own questions, so a logo client is never asked how many pages they want and a video client is never asked about hosting. Style words such as "modern", "engaging" and "professional" get a question on the design, video and writing lists. "engaging" is a new word on the vague-word list.
 
 Known limits of project types:
 
 - The AI picks the project type and the page does not let me change it. If the guess is wrong, the checklist and the questions are for the wrong kind of project.
+- Other kinds of work, such as marketing, audio or data entry, use the general list of 5.
 - The mobile app list has no login or backend decision.
 - Words like "old" are not on the vague-word list, so "it looks old" gets no question.
 - When a vague word is inside the goal quote (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.

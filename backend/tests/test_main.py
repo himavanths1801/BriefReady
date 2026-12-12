@@ -638,11 +638,13 @@ def test_points_from_the_wrong_lists_keys_are_dropped():
 @pytest.mark.parametrize("answered,expected", [
     ("banana", "other"), ("", "other"), ("Mobile App", "mobile app"), (" DESIGN ", "design"),
     ("Website", "website"), ("landing page", "other"),
+    (" Video ", "video"), ("WRITING", "writing"), ("podcast", "other"),
 ])
 def test_only_the_listed_types_are_accepted(answered, expected):
     data = analyse({"project_type": answered, "points": []}, "Need something done soon.")
     assert data["project_type"] == expected
-    assert data["score"]["m"] == {"other": 5, "mobile app": 9, "design": 8, "website": 9}[expected]
+    assert data["score"]["m"] == {"other": 5, "mobile app": 9, "design": 8, "website": 9,
+                                     "video": 9, "writing": 9}[expected]
 
 
 def test_an_unknown_type_uses_the_general_list_and_its_wording():

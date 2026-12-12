@@ -31,10 +31,11 @@ def test_join_quotes():
 
 # ---- wording per project type ----
 
-from checklists import CHECKLISTS, DESIGN, GENERAL, MOBILE_APP, WEBSITE
+from checklists import CHECKLISTS, DESIGN, GENERAL, MOBILE_APP, VIDEO, WEBSITE, WRITING
 from templates import question_missing, question_unclear
 
-ALL_LISTS = {"website": WEBSITE, "mobile app": MOBILE_APP, "design": DESIGN, "other": GENERAL}
+ALL_LISTS = {"website": WEBSITE, "mobile app": MOBILE_APP, "design": DESIGN,
+             "video": VIDEO, "writing": WRITING, "other": GENERAL}
 
 
 def test_every_decision_of_every_list_has_both_questions():

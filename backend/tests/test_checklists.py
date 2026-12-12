@@ -55,7 +55,7 @@ def test_type_lookup_ignores_capitals_and_spaces():
 
 
 def test_only_the_listed_types_have_their_own_list():
-    assert set(CHECKLISTS) == {"website", "mobile app", "design"}
+    assert set(CHECKLISTS) == {"website", "mobile app", "design", "video", "writing"}
     assert list_name("other") == "general"
     assert list_name(None) == "general"
 

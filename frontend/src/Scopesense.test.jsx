@@ -58,6 +58,31 @@ describe('ScopesenseCard', () => {
     }
   })
 
+  it('renders the Video card with its label and 9 chips', () => {
+    const names = ['Goal', 'Length and number of videos', 'Footage, script and music', 'Style direction',
+      'Platform and format', 'Deadline', 'Budget', 'Revisions', 'What "done" means']
+    const html = render('video', 9, names)
+    expect(html).toContain('Project type: Video project')
+    expect(html).toContain('9 decisions checked')
+    expect(chips(html)).toHaveLength(9)
+  })
+
+  it('renders the Writing card with its label and 9 chips', () => {
+    const names = ['Goal', 'Kind of piece and length', 'Topic and sources', 'Tone and audience',
+      'Deadline', 'Budget', 'Revisions', 'What "done" means', 'What the client supplies']
+    const html = render('writing', 9, names)
+    expect(html).toContain('Project type: Writing project')
+    expect(html).toContain('9 decisions checked')
+    expect(chips(html)).toHaveLength(9)
+  })
+
+  it('falls back to General for a label it does not know', () => {
+    const html = render('podcast', 5, ['Scope', 'Deadline', 'Budget', 'Content', 'What "done" means'])
+    expect(html).toContain('Project type: no specific type found, general checklist')
+    expect(html).not.toContain('podcast')
+    expect(chips(html)).toHaveLength(5)
+  })
+
   it('says no specific type was found for the general list', () => {
     const html = render('other', 5, ['Scope', 'Deadline', 'Budget', 'Content', 'What "done" means'])
     expect(html).toContain('Project type: no specific type found, general checklist')

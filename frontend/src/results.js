@@ -126,12 +126,14 @@ export function categoryName(key, brief) {
 }
 
 // The project type shown on the page. The back end sends one of "website",
-// "mobile app", "design" or "other". Anything else is shown as General, the
-// same list the back end uses for it.
+// "mobile app", "design", "video", "writing" or "other". Anything else is
+// shown as General, the same list the back end uses for it.
 const PROJECT_TYPE_LABELS = {
   website: 'Website',
   'mobile app': 'Mobile app',
   design: 'Design',
+  video: 'Video',
+  writing: 'Writing',
 }
 
 export function projectTypeLabel(type) {

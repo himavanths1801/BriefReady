@@ -11,12 +11,12 @@ message. The instructions are in the system part and never contain it.
 import json
 
 import providers
-from checklists import DESIGN, GENERAL, MOBILE_APP, WEBSITE
+from checklists import DESIGN, GENERAL, MOBILE_APP, VIDEO, WEBSITE, WRITING
 
 # ---------------------------------------------------------------------------
 # SETTINGS I MAY WANT TO TWEAK
 # ---------------------------------------------------------------------------
-PROJECT_TYPES = ["website", "mobile app", "design", "other"]
+PROJECT_TYPES = ["website", "mobile app", "design", "video", "writing", "other"]
 
 # Lines that mark the start and end of the client's text.
 START_MARK = "<<<CLIENT_TEXT_START>>>"
@@ -31,10 +31,12 @@ The client's text is in the user message, between the line {start} and the line 
 Return only JSON, in this shape:
 {{"project_type": "...", "points": [{{"label": "...", "category": "...", "quote": "..."}}]}}
 
-project_type: decide this first. Use exactly one of "website", "mobile app", "design" or "other".
-- website: a website, a website redesign or a landing page.
+project_type: decide this first. Use exactly one of "website", "mobile app", "design", "video", "writing" or "other".
+- website: a website, a website redesign or a landing page. Website copy that comes with a website build is also website.
 - mobile app: an app for phones.
 - design: a logo, poster, branding or other graphic design.
+- video: videos, video editing, reels, animation, motion graphics or video ads.
+- writing: articles, blog posts, copywriting, ebooks, scripts for reading, proofreading or translation.
 - other: anything else, or if you are not sure.
 
 category: use only the keys that belong to the project_type you chose. Never use a key from another project type.
@@ -86,7 +88,7 @@ Do not judge whether the answer is clear. Return nothing else. No status, no pro
 CATEGORY_HELP = {
     "goal": "what it is for",
     "pages_features": "pages or features wanted",
-    "content": "who provides text, photos or other material",
+    "content": "what the client supplies, such as text, photos, notes or examples",
     "design": "look and style",
     "deadline": "when it is needed",
     "budget": "money",
@@ -99,6 +101,13 @@ CATEGORY_HELP = {
     "store_accounts": "App Store or Google Play publishing and accounts",
     "deliverables": "files, formats or sizes to hand over",
     "brand_assets": "logo, colours, fonts or photos the client already has",
+    "length_count": "how long the video is and how many videos",
+    "footage_script": "who provides the footage, script or music",
+    "style": "look, pace and style of the video",
+    "platform_format": "where it will be published, aspect ratio or resolution",
+    "content_type_length": "kind of piece, and word count or number of pieces",
+    "topic_sources": "topic, research, sources or who supplies the facts",
+    "tone_audience": "tone of voice and who will read it",
 }
 # ---------------------------------------------------------------------------
 
@@ -143,6 +152,8 @@ _KEY_GROUPS = [
     ("website", WEBSITE),
     ("mobile app", MOBILE_APP),
     ("design", DESIGN),
+    ("video", VIDEO),
+    ("writing", WRITING),
     ("other", GENERAL),
 ]
 

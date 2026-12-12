@@ -30,6 +30,7 @@ VAGUE_WORDS = [
     ("attractive", "design"),
     ("beautiful", "design"),
     ("stylish", "design"),
+    ("engaging", "design"),
     ("catchy", "design"),
     ("eye-catching", "design"),
     ("user-friendly", "design"),
@@ -94,11 +95,13 @@ NOT_VAGUE_IN = {
 FALLBACK_CATEGORY = "scope"
 
 # Before that fallback, a word whose category is not on the active list tries
-# these decisions, in this order. They only exist on the Mobile app and Design
-# lists, so the Website and General lists never use them.
+# these decisions, in this order. They only exist on the Mobile app, Design,
+# Video and Writing lists, so the Website and General lists never use them.
+# Style words ("modern", "professional") go to the style or tone decision.
 CATEGORY_ALTERNATIVES = {
-    "pages_features": ["screens_features", "design"],
-    "content": ["brand_assets"],
+    "pages_features": ["screens_features", "design", "length_count", "content_type_length"],
+    "content": ["brand_assets", "footage_script"],
+    "design": ["style", "tone_audience"],
 }
 # ---------------------------------------------------------------------------
 
