@@ -5,6 +5,7 @@ import {
   categoryName,
   groupPoints,
   markQuotes,
+  projectTypeLabel,
   tryCopy,
 } from './results.js'
 
@@ -304,6 +305,26 @@ describe('markQuotes', () => {
     ]
     for (const [text, points] of cases) {
       expect(join(markQuotes(text, points))).toBe(text)
+    }
+  })
+})
+
+describe('projectTypeLabel', () => {
+  it('names the four project types', () => {
+    expect(projectTypeLabel('website')).toBe('Website')
+    expect(projectTypeLabel('mobile app')).toBe('Mobile app')
+    expect(projectTypeLabel('design')).toBe('Design')
+    expect(projectTypeLabel('other')).toBe('General')
+  })
+
+  it('ignores capitals and extra spaces', () => {
+    expect(projectTypeLabel(' Mobile App ')).toBe('Mobile app')
+    expect(projectTypeLabel('WEBSITE')).toBe('Website')
+  })
+
+  it('shows General for anything it does not know', () => {
+    for (const value of ['banana', '', undefined, null, 42, ['design']]) {
+      expect(projectTypeLabel(value)).toBe('General')
     }
   })
 })

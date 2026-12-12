@@ -5,6 +5,7 @@ import {
   categoryName,
   groupPoints,
   markQuotes,
+  projectTypeLabel,
   tryCopy,
 } from './results.js'
 import { CheckCircleIcon, CheckIcon, MinusIcon, QuestionIcon } from './icons.jsx'
@@ -139,7 +140,7 @@ export default function Results({ result, analyzedText }) {
             <span className={`score-pill score-${colour}`}>{colour}</span>
           </h2>
           <p className="project-type">
-            Project type: <strong>{result.project_type}</strong>
+            Project type: <strong>{projectTypeLabel(result.project_type)}</strong>
           </p>
         </div>
         <div

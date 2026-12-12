@@ -125,6 +125,20 @@ export function categoryName(key, brief) {
   return entry ? entry.name : key
 }
 
+// The project type shown on the page. The back end sends one of "website",
+// "mobile app", "design" or "other". Anything else is shown as General, the
+// same list the back end uses for it.
+const PROJECT_TYPE_LABELS = {
+  website: 'Website',
+  'mobile app': 'Mobile app',
+  design: 'Design',
+}
+
+export function projectTypeLabel(type) {
+  if (typeof type !== 'string') return 'General'
+  return PROJECT_TYPE_LABELS[type.trim().toLowerCase()] ?? 'General'
+}
+
 // The starting text for the three editable blocks, exactly as the back end
 // sent it. Anything missing becomes an empty string.
 export function blocksFromResult(result) {
