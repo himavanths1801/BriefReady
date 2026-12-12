@@ -36,7 +36,6 @@
 - Any other type, or an unclear type, uses the general 5-item list: scope, deadline, budget, content, what "done" means. The score is out of that list's size.
 - Only "website", "mobile app" and "design" have their own list. Code accepts only those names (ignoring capitals and extra spaces) and falls back to the general list for everything else. A website redesign or a landing page is "website".
 - Decisions that mean the same thing keep the same key on every list (goal, design, deadline, budget, revisions, done), so the vague-word list and the Commitment level check work on every type. Question wording is per type where it differs.
-- This Scopesense work replaces the "anything other than website uses the general list" part of Round 2 briefing answer 3. The rest of that answer stands.
 - The score is counted by code, never by the AI. Only Confirmed points count. The same request always gets the same score.
 - Thresholds are fractions in the tweakable block: red below 40%, amber from 40% up to 75%, green 75% or more.
   - 9 decisions: 0-3 red, 4-6 amber, 7-9 green.
@@ -104,11 +103,12 @@
 - Scopesense: the same AI call that reads the request picks one of four project types, and code accepts only the listed names. Website and mobile app use 9 decisions, design uses 8, anything else uses the general 5. The score bands for 8 items follow the same 40% and 75% fractions: 0-3 red, 4-5 amber, 6-8 green.
 - The AI prompt now lists the allowed category keys under each project type, and says that website redesigns and landing pages are "website", logos, posters and branding are "design", apps for phones are "mobile app", and unsure is "other". The AI's type choice is not checked against the text.
 - Known limit: the mobile app list has no backend or login decision.
+- A vague word is asked about once. If two decisions would both ask about the same word, the decision the word belongs to keeps the question (for "modern", the design decision). Points, statuses and the score do not change.
 
 ## Decided answers (Round 2 briefing, 1 to 14). These are rules, do not ask again.
 1. Missing is derived by code: any checklist decision with no Confirmed or Unclear point. The AI never returns Missing.
 2. The category tag is the one trusted AI output; the freelancer reviews it. It must come from the fixed category list, otherwise the point is dropped. No keyword rules.
-3. The AI still reports project_type. Anything other than website uses the general 5-item list (scope, deadline, budget, content, what "done" means), scored out of 5. Scopesense later swaps in type-specific lists.
+3. The AI still reports project_type. Website, Mobile app and Design have their own lists. Anything else uses the 5-item General list (scope, deadline, budget, content, what "done" means). The score is out of 9, 8 or 5, the size of the list that is used.
 4. Score thresholds are fractions in the tweakable block: red below 40%, amber 40% up to 75%, green 75% or more. 9 decisions: 0-3 red, 4-6 amber, 7-9 green. 5 items: 0-1 red, 2-3 amber, 4-5 green.
 5. Cold start: show "waking up, this can take about 30 seconds" and send a silent wake-up call when the page loads. Document it.
 6. The privacy filter is built in Step 1, before any AI call exists. The page makes no privacy promise until the filter is wired in and tested. No real personal data in tests.

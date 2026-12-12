@@ -20,6 +20,7 @@ The freelancer pastes the client's message and gets back:
 - a checklist of what needs to be delivered
 - a list of questions to send back to the client
 - a Clarivue Score, which shows how many checklist items are actually settled
+- Scopesense: the AI picks the project type in the same call (website, mobile app, design or other), and code gives each type its own checklist and questions. A logo request is asked about file formats, not pages. Anything else uses the general list of 5.
 - Commitment level: a point is marked Unclear when its quote, or the few words just before it, has a soft word (ideally, if possible, nice to have, optional, could add), and a Budget point is marked Unclear when it has no amount. This is plain code, no AI. It only lowers a point, never raises one.
 
 ## Why the quotes can be trusted
@@ -47,6 +48,17 @@ Known limits of this check:
 - Any digit counts as an amount, so "Budget for 2 pages" passes and "two lakh" is lowered.
 - Only the Budget category the AI chose is checked.
 
+## Project types
+
+The AI picks one of four types: website, mobile app, design or other. Code accepts only those names. A website redesign or a landing page is a website, and a logo, poster or branding is design. Website and mobile app requests are checked against 9 decisions, design against 8, and anything else against the general 5. The score is out of that number. Each type has its own questions, so a logo client is never asked how many pages they want.
+
+Known limits of project types:
+
+- The AI picks the project type and the page does not let me change it. If the guess is wrong, the checklist and the questions are for the wrong kind of project.
+- The mobile app list has no login or backend decision.
+- Words like "old" are not on the vague-word list, so "it looks old" gets no question.
+- When a vague word is inside the goal quote (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.
+
 ## Privacy
 
 The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The text is not stored and is never written to the server logs.
@@ -65,7 +77,7 @@ Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and G
 
 ## Tested on real posts
 
-On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, style words on non-website requests get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
+On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, style words on requests that use the general list get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
 
 I then retested on three public posts and four short test texts on my local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
 
