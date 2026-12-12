@@ -9,6 +9,8 @@ Slots in curly braces are filled in by code:
   {quote}   one of the client's quotes, already in quote marks
 """
 
+from checklists import list_name
+
 # ---------------------------------------------------------------------------
 # SETTINGS I MAY WANT TO TWEAK
 # ---------------------------------------------------------------------------
@@ -72,11 +74,61 @@ QUESTION_UNCLEAR = {
     "scope": "What do you mean by {quotes}? What exactly would you like me to make?",
 }
 
+# Wording for the Mobile app and Design lists. A key not listed here uses the
+# shared wording above (deadline, budget, revisions and done read the same for
+# every type). Website and General never use these.
+QUESTION_MISSING_BY_TYPE = {
+    "mobile app": {
+        "goal": "What do you want this app to achieve?",
+        "platforms": "Should it work on iPhone, Android, or both?",
+        "screens_features": "Which screens or features do you need?",
+        "design": "Do you have a look or style in mind? Examples of apps you like would help me.",
+        "store_accounts": "Do you already have App Store or Google Play accounts, or would you like me to help set them up?",
+    },
+    "design": {
+        "goal": "What will you use this design for?",
+        "deliverables": "Which files do you need, such as PNG, SVG or PDF, and in which sizes?",
+        "design": "Do you have a style in mind? Examples of designs you like would help me.",
+        "brand_assets": "Do you already have a logo, colours, fonts or photos I should use?",
+    },
+}
+
+QUESTION_UNCLEAR_BY_TYPE = {
+    "mobile app": {
+        "goal": "What do you mean by {quotes}? What should the app achieve for you?",
+        "platforms": "What do you mean by {quotes}? Should it work on iPhone, Android, or both?",
+        "screens_features": "What do you mean by {quotes}? Which screens or features do you need?",
+        "design": "What do you mean by {quotes}? Could you share two apps you like?",
+        "store_accounts": "What do you mean by {quotes}? Do you already have App Store or Google Play accounts?",
+    },
+    "design": {
+        "goal": "What do you mean by {quotes}? What will you use this design for?",
+        "deliverables": "What do you mean by {quotes}? Which files and sizes do you need?",
+        "design": "What do you mean by {quotes}? Could you share two designs you like?",
+        "brand_assets": "What do you mean by {quotes}? Which logo, colours, fonts or photos should I use?",
+    },
+}
+
 # Questions for a Confirmed-looking point that was lowered to Unclear.
 # {quotes} is the client's own words for that point.
 QUESTION_SOFT = "You said {quotes}. Is this required, or a nice-to-have?"
 QUESTION_NO_AMOUNT = "You said {quotes}. What amount or range do you have in mind?"
 # ---------------------------------------------------------------------------
+
+
+def question_missing(project_type, key):
+    """The question for a Missing decision, in the wording for this project type."""
+    own = QUESTION_MISSING_BY_TYPE.get(list_name(project_type), {})
+    return own.get(key) or QUESTION_MISSING[key]
+
+
+def question_unclear(project_type, key):
+    """The question for an Unclear decision, in the wording for this project type.
+
+    It still has the {quotes} slot to fill.
+    """
+    own = QUESTION_UNCLEAR_BY_TYPE.get(list_name(project_type), {})
+    return own.get(key) or QUESTION_UNCLEAR[key]
 
 
 def quoted(text):

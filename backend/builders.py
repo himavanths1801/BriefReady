@@ -147,13 +147,14 @@ def build_questions(review_result, project_type):
             if plain["unclear"]:
                 words = _quote_words_for(plain, project_type)
                 add(s, "unclear",
-                    t.QUESTION_UNCLEAR[s["key"]].format(quotes=t.join_quotes(words)))
+                    t.question_unclear(project_type, s["key"]).format(
+                        quotes=t.join_quotes(words)))
             # An amount is only asked for if no other point settles the decision.
             if no_amount:
                 add(s, "unclear", t.QUESTION_NO_AMOUNT.format(
                     quotes=t.join_quotes([p["quote"] for p in no_amount])))
         elif s["state"] == "missing":
-            add(s, "missing", t.QUESTION_MISSING[s["key"]])
+            add(s, "missing", t.question_missing(project_type, s["key"]))
         # A soft point is still open, even when another point settles the decision.
         if soft:
             add(s, "unclear", t.QUESTION_SOFT.format(
