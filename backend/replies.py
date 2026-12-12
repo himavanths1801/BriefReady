@@ -54,9 +54,13 @@ def rebuild_earlier(texts, carried, project_type):
     rebuilt = []
     for source, (text, group) in enumerate(zip(texts, groups)):
         kept, bad = points_module.verify_points(group, text, project_type)
-        kept = points_module.add_vague_points(kept, text, project_type)
         dropped += len(bad)
-        for point in kept:
+        # A vague word is covered by an Unclear point of the same category
+        # from ANY earlier source, as it was when the reply was first added.
+        # Without this, a word skipped then would come back at every rebuild.
+        before = rebuilt + kept
+        with_vague = points_module.add_vague_points(before, text, project_type)
+        for point in kept + with_vague[len(before):]:
             rebuilt.append({**point, SOURCE: source})
     return rebuilt, dropped
 

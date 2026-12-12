@@ -138,3 +138,19 @@ def test_the_general_list_is_used_for_an_unknown_type():
     rebuilt, _ = rebuild_earlier([REQUEST], [], "something odd")
     assert [d["key"] for d in open_decisions(rebuilt, "something odd")] == [
         "scope", "deadline", "budget", "content", "done"]
+
+
+def test_a_vague_word_covered_by_an_earlier_source_is_not_added_when_rebuilding():
+    # "quickly" (request) already covers a vague deadline word in the reply
+    texts = [REQUEST, "Thanks, talk soon!"]
+    carried = first_result()
+    rebuilt, _ = rebuild_earlier(texts, carried, "website")
+    assert [x["quote"] for x in rebuilt] == [x["quote"] for x in carried]
+
+
+def test_rebuilding_is_stable_over_three_sources():
+    texts = [REQUEST, "Thanks, talk soon!", "Need it by 15 Jan. Something modern."]
+    carried = first_result()
+    once, _ = rebuild_earlier(texts, carried, "website")
+    again, _ = rebuild_earlier(texts, once, "website")
+    assert once == again

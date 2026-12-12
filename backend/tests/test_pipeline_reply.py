@@ -279,3 +279,14 @@ def test_the_response_has_the_same_keys_as_analyze():
     first = first_points()
     result, _ = run(ANSWERS, [REQUEST, REPLY], first["points"])
     assert set(result) == set(first)
+
+
+def test_an_answered_reply_is_stable_when_the_next_reply_comes():
+    # the points after reply 1 must not change when reply 2 is added
+    first = first_points()
+    r1_text = "Thanks for the questions, talk soon!"
+    one, _ = run({"answers": []}, [REQUEST, r1_text], first["points"])
+    two, _ = run({"answers": []}, [REQUEST, r1_text, "ok"], one["points"])
+    key = lambda r: [(p["category"], p["quote"], p["status"], p["source"]) for p in r["points"]]
+    assert key(two) == key(one)
+    assert [q["text"] for q in two["questions"]] == [q["text"] for q in one["questions"]]
