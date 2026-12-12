@@ -20,12 +20,32 @@ The freelancer pastes the client's message and gets back:
 - a checklist of what needs to be delivered
 - a list of questions to send back to the client
 - a Clarivue Score, which shows how many checklist items are actually settled
+- Commitment level: a point is marked Unclear when its quote, or the few words just before it, has a soft word (ideally, if possible, nice to have, optional, could add), and a Budget point is marked Unclear when it has no amount. This is plain code, no AI. It only lowers a point, never raises one.
 
 ## Why the quotes can be trusted
 
 I don't trust the AI to quote people accurately, so the code checks it. The AI reads the message and suggests points with quotes. The code then looks for each quote in what the client actually wrote. If the words aren't there, the point is thrown away. The brief, the checklist and the questions are built from templates using only the quotes that passed, so everything in the brief traces back to something the client really said.
 
 A list of vague words, like "modern", "quickly" and "cheap", marks a point as Unclear even when the AI sounds sure. What is Missing is worked out by code as well: if the client never mentioned a deadline, the deadline is Missing.
+
+## Commitment level
+
+After the vague-word check, a second check looks at how firm a point is. It is plain code and uses no AI. It only lowers a point from Confirmed to Unclear. It never raises one, and it does not touch a point that is already Unclear or Missing.
+
+- Soft words: if the point's quote, or the few words just before it, has "ideally", "if possible", "nice to have", "optional" or "could add", the point becomes Unclear.
+- Budget: a Budget point stays Confirmed only if its quote has an amount, such as "Rs 40,000", "40k" or "30-50k". Otherwise it becomes Unclear.
+
+The Clarivue Score is counted after this check, so a lowered point no longer counts as settled. A point that is already Unclear from the vague-word list is not lowered again, and it gets one question.
+
+The client question for a lowered point is: You said “…”. Is this required, or a nice-to-have? For a Budget point with no amount it is: You said “…”. What amount or range do you have in mind?
+
+Known limits of this check:
+
+- Only five soft phrases are caught. A hyphen counts as a space, so "nice-to-have" works.
+- The check reads the point's quote and up to four words before it. It stops looking at . , ; ! or ?.
+- If the AI puts a firm detail and a soft detail in one quote, the whole point becomes Unclear (for example "5 pages" with "ideally a blog").
+- Any digit counts as an amount, so "Budget for 2 pages" passes and "two lakh" is lowered.
+- Only the Budget category the AI chose is checked.
 
 ## Privacy
 
@@ -41,11 +61,11 @@ The privacy filter hides emails, phone numbers, card numbers and account numbers
 
 ## Models used
 
-Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and Groq openai/gpt-oss-120b is the last fallback. The model names are settings and can be changed with environment variables. On 7 December 2026 the live server's answers came from the Groq fallback in my checks, while Gemini works when I run the same code locally with the same model names. I did not find the cause.
+Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and Groq openai/gpt-oss-120b is the last fallback. The model names are settings and can be changed with environment variables. On 7 December 2026 the live server's answers came from the Groq fallback in my checks, while Gemini works when I run the same code locally with the same model names. I did not find the cause. On 12 December 2026, three live checks were answered by gemini-3.5-flash-lite. I have not found out why the 7 December answers came from Groq.
 
 ## Tested on real posts
 
-On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, optional wording and a budget with no figure can count as Confirmed, style words on non-website requests get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
+On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, style words on non-website requests get no question, details behind a link are not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
 
 I then retested on three public posts and four short test texts on my local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
 
