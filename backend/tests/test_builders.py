@@ -276,3 +276,104 @@ def test_points_without_a_flag_give_the_same_questions_as_before():
     qs = questions_for([kept("Look", "design", "a clean modern look", "unclear")])
     assert [q["text"] for q in qs if q["key"] == "design"] == [
         "What do you mean by “clean” and “modern”? Could you share two examples you like?"]
+
+
+# ---- a vague word is asked about once ----
+
+from points import review as _review
+from score import clarivue_score as _score
+
+
+def _pt(label, category, quote):
+    return {"label": label, "category": category, "quote": quote}
+
+
+def _asked(text, project_type, points):
+    result = _review(points, text, project_type)
+    return result, build_questions(result, project_type)
+
+
+def _about(questions, word):
+    return [q for q in questions if f"“{word}”" in q["text"]]
+
+
+LOGO = "I need a modern logo for my bakery. Three colours, by 20 January, budget Rs 5,000."
+LOGO_POINTS = [_pt("Logo", "goal", "I need a modern logo for my bakery"),
+               _pt("Colours", "brand_assets", "Three colours"),
+               _pt("Date", "deadline", "by 20 January"),
+               _pt("Money", "budget", "budget Rs 5,000")]
+
+
+def test_modern_in_a_logo_goal_quote_is_asked_once_by_the_design_decision():
+    result, questions = _asked(LOGO, "design", LOGO_POINTS)
+    asked = _about(questions, "modern")
+    assert [q["key"] for q in asked] == ["design"]
+    assert asked[0]["text"] == "What do you mean by “modern”? Could you share two designs you like?"
+
+
+def test_removing_the_duplicate_does_not_change_points_or_score():
+    result, _ = _asked(LOGO, "design", LOGO_POINTS)
+    assert [(p["category"], p["status"]) for p in result["kept"]] == [
+        ("goal", "unclear"), ("brand_assets", "confirmed"), ("deadline", "confirmed"),
+        ("budget", "confirmed"), ("design", "unclear")]
+    assert _score(result["kept"], "design")["text"] == "3 of 8"
+    brief = {e["key"]: e["text"] for e in build_brief(result, "design")}
+    # the brief is built a different way and keeps showing the goal quote
+    assert brief["goal"] == "Goal or use: “I need a modern logo for my bakery” (To be confirmed)"
+
+
+def test_modern_in_a_website_goal_quote_is_asked_once():
+    text = "I need a modern website for my bakery."
+    result, questions = _asked(text, "website", [_pt("Goal", "goal", "I need a modern website for my bakery")])
+    assert [q["key"] for q in _about(questions, "modern")] == ["design"]
+    assert [(p["category"], p["status"]) for p in result["kept"]] == [
+        ("goal", "unclear"), ("design", "unclear")]
+    assert _score(result["kept"], "website")["text"] == "0 of 9"
+
+
+def test_the_same_word_in_two_unrelated_places_is_asked_once():
+    text = "I want a modern logo and a modern business card."
+    result, questions = _asked(text, "design", [_pt("Logo", "goal", "a modern logo"),
+                                                _pt("Card", "deliverables", "a modern business card")])
+    assert [q["key"] for q in _about(questions, "modern")] == ["design"]
+    assert [p["status"] for p in result["kept"]] == ["unclear", "unclear", "unclear"]
+
+
+def test_a_word_is_still_asked_by_a_decision_when_its_own_decision_asks_nothing():
+    # "Three colours" confirms the style decision, so the goal keeps the question
+    text = "I need a modern logo. Three colours."
+    result, questions = _asked(text, "design", [_pt("Logo", "goal", "I need a modern logo"),
+                                                _pt("Colours", "design", "Three colours")])
+    assert [q["key"] for q in _about(questions, "modern")] == ["goal"]
+
+
+def test_a_word_is_matched_ignoring_capitals():
+    text = "Modern logo please. I like a modern look."
+    result, questions = _asked(text, "design", [_pt("Logo", "goal", "Modern logo please"),
+                                                _pt("Look", "deliverables", "a modern look")])
+    assert len([q for q in questions if "odern" in q["text"]]) == 1
+
+
+def test_different_words_in_different_decisions_are_each_still_asked():
+    text = "Build a modern website quickly. Budget around Rs 40,000."
+    _, questions = _asked(text, "website", [_pt("Look", "design", "Build a modern website quickly"),
+                                            _pt("Money", "budget", "Budget around Rs 40,000"),
+                                            _pt("Soon", "deadline", "quickly")])
+    assert [q["text"] for q in questions if q["kind"] == "unclear"] == [
+        "What do you mean by “modern”? Could you share two examples you like?",
+        "What do you mean by “quickly”? Is there a date you need it by?"]
+
+
+def test_two_words_in_one_quote_stay_together_when_not_duplicated():
+    text = "A clean modern look."
+    _, questions = _asked(text, "website", [_pt("Look", "design", "A clean modern look")])
+    assert [q["text"] for q in questions if q["key"] == "design"] == [
+        "What do you mean by “clean” and “modern”? Could you share two examples you like?"]
+
+
+def test_soft_wording_questions_are_not_affected():
+    text = "Ideally a blog. Something modern."
+    result, questions = _asked(text, "website", [_pt("Blog", "pages_features", "Ideally a blog")])
+    texts = [q["text"] for q in questions]
+    assert "You said “Ideally a blog”. Is this required, or a nice-to-have?" in texts
+    assert len(_about(questions, "modern")) == 1

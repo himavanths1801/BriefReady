@@ -55,21 +55,58 @@ def _vague_words_in(quote, project_type, category=None):
     return sorted(words, key=lambda w: quote.lower().find(w.lower()))
 
 
+def _question_words(state, project_type):
+    """The words to quote for an Unclear decision, as (words, is_vague) pairs.
+
+    is_vague is True for a matched vague-list word, and False when no vague
+    word was found and the whole quote is shown instead.
+    """
+    shown = []
+    seen = set()
+    for point in state["unclear"]:
+        found = _vague_words_in(point["quote"], project_type, state["key"])
+        for w in found or [point["quote"]]:
+            if w.lower() not in seen:
+                seen.add(w.lower())
+                shown.append((w, bool(found)))
+    return shown
+
+
 def _quote_words_for(state, project_type):
     """The words to quote in the question for an Unclear decision.
 
     The matched vague words of this decision from each point's quote. If
     none are found, the whole quote instead.
     """
-    shown = []
-    seen = set()
-    for point in state["unclear"]:
-        words = _vague_words_in(point["quote"], project_type, state["key"]) or [point["quote"]]
-        for w in words:
-            if w.lower() not in seen:
-                seen.add(w.lower())
-                shown.append(w)
-    return shown
+    return [w for w, _ in _question_words(state, project_type)]
+
+
+def _word_owners(states, project_type):
+    """Which decision keeps each vague word that more than one would ask about.
+
+    Returns {word in lower case: decision key}. A word asked about by only
+    one decision is not in it. The owner is the decision the word belongs to
+    (for "modern", the design decision) if that decision asks about it, and
+    otherwise the first decision in checklist order that does.
+    """
+    askers = {}
+    for s in states:
+        if s["state"] != "unclear":
+            continue
+        plain = {**s, "unclear": [p for p in s["unclear"] if not p.get("lowered")]}
+        if not plain["unclear"]:
+            continue
+        for word, is_vague in _question_words(plain, project_type):
+            if is_vague:
+                askers.setdefault(word.lower(), []).append(s["key"])
+    owners = {}
+    for word, keys in askers.items():
+        if len(keys) < 2:
+            continue
+        own = [h["category"] for h in find_vague_hits(word, project_type)
+               if h["quote"].lower() == word]
+        owners[word] = own[0] if own and own[0] in keys else keys[0]
+    return owners
 
 
 def build_brief(review_result, project_type):
@@ -136,7 +173,10 @@ def build_questions(review_result, project_type):
     def add(s, kind, text):
         questions.append({"key": s["key"], "name": s["name"], "kind": kind, "text": text})
 
-    for s in _decision_states(review_result, project_type):
+    states = _decision_states(review_result, project_type)
+    owners = _word_owners(states, project_type)
+
+    for s in states:
         # Points lowered for commitment get their own question, so each
         # point is asked about once. The rest follow the rules above.
         soft = [p for p in s["unclear"] if p.get("lowered") == commitment.SOFT]
@@ -145,10 +185,14 @@ def build_questions(review_result, project_type):
 
         if s["state"] == "unclear":
             if plain["unclear"]:
-                words = _quote_words_for(plain, project_type)
-                add(s, "unclear",
-                    t.question_unclear(project_type, s["key"]).format(
-                        quotes=t.join_quotes(words)))
+                # A vague word is asked about once: the decision that owns it
+                # keeps it, the others leave it out (see _word_owners).
+                words = [w for w, _ in _question_words(plain, project_type)
+                         if owners.get(w.lower(), s["key"]) == s["key"]]
+                if words:
+                    add(s, "unclear",
+                        t.question_unclear(project_type, s["key"]).format(
+                            quotes=t.join_quotes(words)))
             # An amount is only asked for if no other point settles the decision.
             if no_amount:
                 add(s, "unclear", t.QUESTION_NO_AMOUNT.format(
