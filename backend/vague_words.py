@@ -13,7 +13,9 @@ from quote_check import count_quote, find_quote
 # SETTINGS I MAY WANT TO TWEAK
 # ---------------------------------------------------------------------------
 # English only. One word or phrase, and its default category key.
-# Every category here is a key on the 9-item website list.
+# Every category here is a key on the 9-item website list. The Mobile app
+# and Design lists use the same keys where they have them (see
+# CATEGORY_ALTERNATIVES below for the rest).
 # A word only matches whole words, so I list each form I want
 # ("quick" and "quickly" are two entries).
 VAGUE_WORDS = [
@@ -90,6 +92,14 @@ NOT_VAGUE_IN = {
 # If a word's default category is not on the active checklist (for example
 # "modern" is design, but the general list has no design), use this one.
 FALLBACK_CATEGORY = "scope"
+
+# Before that fallback, a word whose category is not on the active list tries
+# these decisions, in this order. They only exist on the Mobile app and Design
+# lists, so the Website and General lists never use them.
+CATEGORY_ALTERNATIVES = {
+    "pages_features": ["screens_features", "design"],
+    "content": ["brand_assets"],
+}
 # ---------------------------------------------------------------------------
 
 
@@ -116,9 +126,12 @@ def find_vague_hits(text, project_type):
         if quote is None or not _is_vague_in(word, text):
             continue
         if category not in valid:
-            category = FALLBACK_CATEGORY
-        if category not in valid:
-            continue
+            for other in CATEGORY_ALTERNATIVES.get(category, []) + [FALLBACK_CATEGORY]:
+                if other in valid:
+                    category = other
+                    break
+            else:
+                continue
         hits.append({"word": word, "category": category, "quote": quote})
     return hits
 

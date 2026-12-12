@@ -144,3 +144,65 @@ def test_an_exception_only_removes_its_own_word():
 
 def test_a_near_miss_of_the_phrase_is_not_an_exception():
     assert words("a fast-loadings page") == ["fast"]   # "fast-loadings" is not the phrase
+
+
+# ---- Mobile app and Design lists ----
+
+from points import review
+from builders import build_questions
+
+
+def hit_categories(text, project_type):
+    return {h["word"]: h["category"] for h in find_vague_hits(text, project_type)}
+
+
+def test_a_style_word_goes_to_the_style_decision_on_design_and_mobile_lists():
+    assert hit_categories("a modern logo", "design") == {"modern": "design"}
+    assert hit_categories("a modern app", "mobile app") == {"modern": "design"}
+
+
+def test_style_words_still_fall_back_to_scope_on_the_general_list():
+    assert hit_categories("a modern logo", "other") == {"modern": "scope"}
+    assert hit_categories("a modern logo", None) == {"modern": "scope"}
+
+
+def test_a_pages_word_follows_the_new_lists():
+    assert hit_categories("a basic app", "mobile app") == {"basic": "screens_features"}
+    assert hit_categories("a basic logo", "design") == {"basic": "design"}
+    assert hit_categories("a basic site", "website") == {"basic": "pages_features"}
+    assert hit_categories("a basic thing", "other") == {"basic": "scope"}
+
+
+def test_a_content_word_goes_to_brand_assets_on_the_design_list_only():
+    assert hit_categories("some stuff", "design") == {"stuff": "brand_assets"}
+    assert hit_categories("some stuff", "mobile app") == {}       # no decision for it
+    assert hit_categories("some stuff", "website") == {"stuff": "content"}
+    assert hit_categories("some stuff", "other") == {"stuff": "content"}
+
+
+def test_deadline_budget_done_and_revisions_words_work_on_the_lists_that_have_them():
+    text = "done quickly, cheap, high quality, unlimited changes"
+    for project_type in ("website", "mobile app", "design"):
+        assert hit_categories(text, project_type) == {
+            "quickly": "deadline", "cheap": "budget",
+            "high quality": "done", "unlimited": "revisions"}, project_type
+    # General has no revisions decision, so that word goes to scope, as before
+    assert hit_categories(text, "other") == {
+        "quickly": "deadline", "cheap": "budget", "high quality": "done", "unlimited": "scope"}
+
+
+def test_website_and_general_hits_are_the_same_as_before():
+    text = "A basic modern site, done quickly, cheap, with some stuff, high quality, unlimited."
+    assert sorted(hit_categories(text, "website").items()) == sorted({
+        "basic": "pages_features", "modern": "design", "quickly": "deadline", "cheap": "budget",
+        "stuff": "content", "high quality": "done", "unlimited": "revisions"}.items())
+    assert set(hit_categories(text, "other").values()) <= {"scope", "deadline", "budget", "content", "done"}
+
+
+def test_a_modern_logo_gets_the_modern_question_even_when_the_logo_is_confirmed():
+    text = "I need a modern logo for my bakery."
+    point = {"label": "Logo", "category": "goal", "quote": "logo for my bakery"}
+    result = review([point], text, "design")
+    questions = {q["key"]: q["text"] for q in build_questions(result, "design")}
+    assert questions["design"] == "What do you mean by “modern”? Could you share two designs you like?"
+    assert "pages_features" not in questions and "hosting_domain" not in questions
