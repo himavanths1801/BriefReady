@@ -68,7 +68,8 @@ def verify_points(points, text, project_type):
         if status == CONFIRMED:
             start = find_quote_span(point["quote"], text)[0]
             reason = commitment.lowering_reason(
-                point["category"], passage, text[:start])
+                point["category"], passage, commitment.look_back_text(text, start),
+                commitment.in_soft_scope(text, start))
             if reason:
                 kept_point["status"] = UNCLEAR
                 kept_point["lowered"] = reason

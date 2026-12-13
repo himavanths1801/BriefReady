@@ -37,6 +37,7 @@ A list of vague words, like "modern", "quickly" and "cheap", marks a point as Un
 After the vague-word check, a second check looks at how firm a point is. It is plain code and uses no AI. It only lowers a point from Confirmed to Unclear. It never raises one, and it does not touch a point that is already Unclear or Missing.
 
 - Soft words: if the point's quote, or the few words just before it, has "ideally", "if possible", "nice to have", "optional" or "could add", the point becomes Unclear.
+- Headings and colons: if one of those phrases is in a short heading line (no bullet, up to 8 words, with bullet lines after it) or in the part of a line before a colon, it also covers the rest of that line after the colon and every bullet line that follows. A blank line or a line that is not a bullet ends it. Bullets start with •, -, * or a number and a dot or bracket.
 - Budget: a Budget point stays Confirmed only if its quote has an amount, such as "Rs 40,000", "40k" or "30-50k". Otherwise it becomes Unclear.
 
 The Clarivue Score is counted after this check, so a lowered point no longer counts as settled. A point that is already Unclear from the vague-word list is not lowered again, and it gets one question.
@@ -46,7 +47,9 @@ The client question for a lowered point is: You said “…”. Is this required
 Known limits of this check:
 
 - Only five soft phrases are caught. A hyphen counts as a space, so "nice-to-have" works.
-- The check reads the point's quote and up to four words before it. It stops looking at . , ; ! or ?.
+- The check reads the point's quote and up to four words before it. It stops looking at . , ; ! or ?, at a blank line, and at the start of a bullet line.
+- The heading and colon rule covers that heading or colon and the bullets right after it, and nothing wider. It does not reach a paragraph after a blank line, a bullet list that comes later, or the bullets above a soft bullet. A soft phrase in one bullet covers only that bullet. A bullet with its own colon covers only the rest of its own line.
+- A soft word on its own line followed by a plain sentence (no bullets, no blank line) is read only by the four-word look-back.
 - If the AI puts a firm detail and a soft detail in one quote, the whole point becomes Unclear (for example "5 pages" with "ideally a blog").
 - Any digit counts as an amount, so "Budget for 2 pages" passes and "two lakh" is lowered.
 - Only the Budget category the AI chose is checked.
