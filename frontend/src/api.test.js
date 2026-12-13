@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   DEFAULT_API_URL,
   FALLBACK_MESSAGE,
+  REQUEST_TIMEOUT_MS,
+  TIMEOUT_MESSAGE,
   UNREACHABLE_MESSAGE,
   analyzeText,
   replyTo,
@@ -172,5 +174,71 @@ describe('replyTo', () => {
     const fetchFn = vi.fn().mockResolvedValue(reply(200, {}))
     await replyTo(input, { fetchFn, baseUrl: BASE })
     expect(fetchFn.mock.calls[0][0]).toBe(`${BASE}/api/reply`)
+  })
+})
+
+describe('timeout', () => {
+  afterEach(() => vi.useRealTimers())
+
+  // A fetch that never answers, but stops when it is told to.
+  const hangingFetch = () =>
+    vi.fn(
+      (_url, { signal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+        }),
+    )
+
+  it('gives up on a server that never answers, with a friendly message', async () => {
+    vi.useFakeTimers()
+    const promise = analyzeText('hi', { fetchFn: hangingFetch(), baseUrl: BASE })
+    const caught = promise.catch((error) => error)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1)
+    const error = await caught
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe(TIMEOUT_MESSAGE)
+    expect(error.code).toBe('timeout')
+  })
+
+  it('does the same for a reply', async () => {
+    vi.useFakeTimers()
+    const promise = replyTo({ projectType: 'website', texts: ['a', 'b'], points: [] },
+      { fetchFn: hangingFetch(), baseUrl: BASE })
+    const caught = promise.catch((error) => error)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1)
+    expect((await caught).message).toBe(TIMEOUT_MESSAGE)
+  })
+
+  it('waits the whole time before giving up, and uses a setting I can change', async () => {
+    vi.useFakeTimers()
+    const caught = analyzeText('hi', { fetchFn: hangingFetch(), baseUrl: BASE, timeoutMs: 1000 })
+      .catch((error) => error)
+    await vi.advanceTimersByTimeAsync(999)
+    let settled = false
+    caught.then(() => { settled = true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    expect((await caught).code).toBe('timeout')
+    expect(REQUEST_TIMEOUT_MS).toBeGreaterThanOrEqual(120000)
+  })
+
+  it('a quick answer is not turned into a timeout, and the timer is cleared', async () => {
+    vi.useFakeTimers()
+    const fetchFn = vi.fn(async () => ({ ok: true, json: async () => ({ ok: 1 }) }))
+    expect(await analyzeText('hi', { fetchFn, baseUrl: BASE })).toEqual({ ok: 1 })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a network failure is still the "could not reach" message, not a timeout', async () => {
+    const fetchFn = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    await expect(analyzeText('hi', { fetchFn, baseUrl: BASE })).rejects.toMatchObject({
+      message: UNREACHABLE_MESSAGE, code: 'unreachable' })
+  })
+
+  it('sends a signal so the request can be stopped', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: true, json: async () => ({}) }))
+    await analyzeText('hi', { fetchFn, baseUrl: BASE })
+    expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
   })
 })
