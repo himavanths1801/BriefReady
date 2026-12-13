@@ -136,9 +136,9 @@ The page also has a "Try an example" button, which fills the box with a sample r
 
 What I used: Python 3.11.9 (the version in `backend/.python-version`) and Node 24 with npm 11. The Python packages are pinned in `backend/requirements.txt`. I have not tried other versions.
 
-Two terminal windows are needed. The commands below are for PowerShell on Windows. I only ran it on Windows. On macOS or Linux, `source venv/bin/activate` and `cp` should replace `venv\Scripts\Activate.ps1` and `copy`, but I have not tried that.
+Two terminal windows are needed. The commands below are for PowerShell on Windows. Under them are the macOS and Linux versions: same steps, I tested on Windows. I have not run them on macOS or Linux.
 
-Back end, from `backend/`:
+Back end, from `backend/` (Windows, PowerShell):
 
     python -m venv venv
     venv\Scripts\Activate.ps1
@@ -146,7 +146,15 @@ Back end, from `backend/`:
     copy .env.example .env
     python -m uvicorn main:app --reload --port 8001
 
-Open `backend/.env` and put at least one API key in it: `GEMINI_API_KEY` or `GROQ_API_KEY`. With both, Gemini is tried first and Groq is the fallback. The model names and `ALLOWED_ORIGINS` already have working defaults. The server starts without a key, and `/api/health` says ok, but every analysis then fails with the "AI service is busy" message, because there is no AI to call. Without keys only the tests work.
+Back end on macOS or Linux (same steps; I tested on Windows):
+
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+    cp .env.example .env
+    python -m uvicorn main:app --reload --port 8001
+
+Open `backend/.env` and put at least one API key in it: `GEMINI_API_KEY` or `GROQ_API_KEY`. With both, Gemini is tried first and Groq is the fallback. The model names and `ALLOWED_ORIGINS` already have working defaults. The server starts without a key. If no key is set, the server prints "AI keys: GEMINI_API_KEY not set, GROQ_API_KEY not set." when it starts, and the page shows "No AI key is set on the server. Add GEMINI_API_KEY or GROQ_API_KEY to backend/.env and restart." when I press Analyze. Without keys only the tests work.
 
 Front end, from `frontend/`, in a second window:
 
