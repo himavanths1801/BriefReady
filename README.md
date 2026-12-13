@@ -98,7 +98,7 @@ How it works: plain code in `backend/links.py`. Trailing punctuation (. , ) ; ! 
 
 ## Privacy
 
-The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. The free tiers of these services may use submitted text to improve their products, so it is best not to paste anything that should not be shared. The same is true for a client's reply. The text is not stored and is never written to the server logs.
+The privacy filter hides emails, phone numbers, card numbers and account numbers before anything is sent to the AI, and puts them back afterwards. Account numbers are caught when the text labels them (for example "account number" or "a/c") or when they are 10 or more digits. Names are not filtered, so the page asks users to remove them first. The text is sent to Google's Gemini, with Groq as a backup. On Gemini's unpaid tier, Google may use submitted text to improve its products, and human reviewers may read it, so it is best not to paste anything that should not be shared. Groq's documentation says it does not retain inference data by default (I checked this on 7 December 2026). The same is true for a client's reply. The text is not stored and is never written to the server logs.
 
 ## Tech stack
 
