@@ -183,6 +183,7 @@ def build_questions(review_result, project_type, links=()):
         soft = [p for p in s["unclear"] if p.get("lowered") == commitment.SOFT]
         no_amount = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_AMOUNT]
         no_time = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_TIME]
+        no_limit = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_LIMIT]
         plain = {**s, "unclear": [p for p in s["unclear"] if not p.get("lowered")]}
 
         if s["state"] == "unclear":
@@ -203,6 +204,9 @@ def build_questions(review_result, project_type, links=()):
             if no_time:
                 add(s, "unclear", t.question_unclear(project_type, s["key"]).format(
                     quotes=t.join_quotes([p["quote"] for p in no_time])))
+            # Open-ended revisions get the plain revisions question.
+            if no_limit:
+                add(s, "unclear", t.question_missing(project_type, s["key"]))
         elif s["state"] == "missing":
             add(s, "missing", t.question_missing(project_type, s["key"]))
         # A soft point is still open, even when another point settles the decision.

@@ -43,6 +43,16 @@ TIME_WORDS = [
     "january", "february", "march", "april", "june", "july", "august",
     "september", "october", "november", "december",
 ]
+# A Revisions point needs a clear limit in its quote to count as decided: a
+# digit or one of these count words (whole words, capitals ignored). An
+# open-ended quote ("until it feels right", "until I'm happy", "as needed",
+# "whatever it takes") has none, so it is lowered.
+REVISIONS_CATEGORY = "revisions"
+COUNT_WORDS = [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "once", "twice", "couple", "unlimited",
+]
+
 # Short forms are ordinary words too ("sat", "sun", "mar"), so they count only
 # right after one of SHORT_FORM_LEADS ("by Fri", "next Mon"). Next to a number
 # ("Jan 20", "Fri 5pm") they already count, because any digit counts.
@@ -65,6 +75,7 @@ BULLET_START = re.compile(r"^\s*(?:\u2022\s*|[-*]\s+|\d+[.)\]]\s+)")
 SOFT = "soft_wording"      # the reasons a point can be lowered
 NO_AMOUNT = "no_amount"
 NO_TIME = "no_time"
+NO_LIMIT = "no_limit"
 
 
 def soft_words_in(quote):
@@ -100,6 +111,13 @@ def has_time_sign(quote):
         return True
     return any(word in SHORT_FORMS and before in SHORT_FORM_LEADS
                for before, word in zip(words, words[1:]))
+
+
+def has_count_sign(quote):
+    """True if the quote has a digit or one of COUNT_WORDS."""
+    if any(ch.isdigit() for ch in quote):
+        return True
+    return any(word in COUNT_WORDS for word in re.findall(r"[a-z]+", quote.lower()))
 
 
 def _is_bullet(line):
@@ -172,7 +190,8 @@ def lowering_reason(category, quote, before_text="", in_soft_heading=False):
 
     A Budget point with no amount comes first, because asking "is it
     required?" would not give me the amount. A Deadline point with no sign
-    of a time comes next, for the same reason. Soft wording counts if it is
+    of a time comes next, and then a Revisions point with no count, for the
+    same reason. Soft wording counts if it is
     in the quote, just before it (see words_just_before), or in a heading or
     before a colon that covers it (in_soft_heading, see in_soft_scope).
     """
@@ -180,6 +199,8 @@ def lowering_reason(category, quote, before_text="", in_soft_heading=False):
         return NO_AMOUNT
     if category == DEADLINE_CATEGORY and not has_time_sign(quote):
         return NO_TIME
+    if category == REVISIONS_CATEGORY and not has_count_sign(quote):
+        return NO_LIMIT
     if (soft_words_in(quote) or soft_words_in(words_just_before(before_text))
             or in_soft_heading):
         return SOFT

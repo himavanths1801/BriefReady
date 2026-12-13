@@ -42,6 +42,7 @@ After the vague-word check, a second check looks at how firm a point is. It is p
 - Headings and colons: if one of those phrases is in a short heading line (no bullet, up to 8 words, with bullet lines after it) or in the part of a line before a colon, it also covers the rest of that line after the colon and every bullet line that follows. A blank line or a line that is not a bullet ends it. Bullets start with •, -, * or a number and a dot or bracket.
 - Budget: a Budget point stays Confirmed only if its quote has an amount, such as "Rs 40,000", "40k" or "30-50k". Otherwise it becomes Unclear.
 - Deadline: a Deadline point stays Confirmed only if its quote has a digit, a full month name or weekday (such as January or Friday), a short form such as Jan or Fri right after by, on, before, until or next, or one of today, tomorrow, tonight, week, weeks, month, months, day, days, hour, hours. Otherwise it becomes Unclear. The word "may" and bare short forms like "sat" or "sun" do not count on their own. This is for posts like "please share your past work, estimated cost, and timeline", where the client is asking me for a timeline, not giving a deadline. The list is in the settings block of `backend/commitment.py`.
+- Revisions: a Revisions point stays Confirmed only if its quote has a digit or a count word (one to ten, once, twice, couple, unlimited). Open-ended wording such as "until it feels right", "until I'm happy", "as many as needed" or "whatever it takes" has none, so the point becomes Unclear and the question is: How many rounds of changes would you like included? "unlimited revisions" and "unlimited rounds" are not flagged as vague, because they are a clear answer. "unlimited changes" still is.
 
 The Clarivue Score is counted after this check, so a lowered point no longer counts as settled. A point that is already Unclear from the vague-word list is not lowered again, and it gets one question.
 
@@ -56,6 +57,7 @@ Known limits of this check:
 - If the AI puts a firm detail and a soft detail in one quote, the whole point becomes Unclear (for example "5 pages" with "ideally a blog").
 - Any digit counts as an amount, so "Budget for 2 pages" passes and "two lakh" is lowered.
 - Only the Budget category the AI chose is checked.
+- The revisions rule looks for a count, not for a real limit. "a few rounds" is lowered, and "up to three revisions until I'm happy" stays Confirmed because it has a count.
 - The deadline rule looks for a sign of a time, not for a real date. "by someday next month" passes, and "two weeks" written as "fortnight" is lowered. Vague words such as "ASAP" and "quick turnaround" are handled by the vague-word list as before.
 
 ## Project types

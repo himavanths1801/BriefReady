@@ -93,6 +93,7 @@ NOT_VAGUE_IN = {
     "quickly": ["loads quickly", "load quickly"],
     "clean": ["clean code", "clean, well-commented code", "clean and well-commented code"],
     "soon": ["as soon as we start", "as soon as we begin"],
+    "unlimited": ["unlimited revisions", "unlimited rounds"],
 }
 
 # A vague word lowers a point only if it belongs to the point's own decision.

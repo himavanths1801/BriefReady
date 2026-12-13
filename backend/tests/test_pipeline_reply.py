@@ -228,13 +228,13 @@ def test_a_forged_earlier_point_is_dropped_and_counted():
 
 
 def test_when_nothing_is_open_the_ai_is_not_called():
-    text = "Build a website for Rs 40,000 in 3 weeks."
+    text = "Build a website for Rs 40,000 in 3 weeks, with two revisions."
     # settle all nine decisions by hand with quotes that really are in the text
-    # (a Deadline quote needs a sign of a time)
+    # (a Deadline quote needs a sign of a time, a Revisions quote a count)
     keys = ["goal", "pages_features", "content", "design", "deadline", "budget",
             "hosting_domain", "revisions", "done"]
     ai = [{"label": k, "category": k,
-           "quote": {"budget": "Rs 40,000", "deadline": "in 3 weeks"}.get(k, "Build a website")}
+           "quote": {"budget": "Rs 40,000", "deadline": "in 3 weeks", "revisions": "two revisions"}.get(k, "Build a website")}
           for k in keys]
     full = first_points(text, ai)
     assert full["score"]["n"] == 9

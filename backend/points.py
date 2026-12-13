@@ -77,6 +77,11 @@ def verify_points(points, text, project_type):
             if reason:
                 kept_point["status"] = UNCLEAR
                 kept_point["lowered"] = reason
+        elif (point["category"] == commitment.REVISIONS_CATEGORY
+              and not commitment.has_count_sign(passage)):
+            # Already Unclear from a vague word of another decision ("until it
+            # looks good"). Open-ended revisions still get the revisions question.
+            kept_point["lowered"] = commitment.NO_LIMIT
         kept.append(kept_point)
     return kept, dropped
 
