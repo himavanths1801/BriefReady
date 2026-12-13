@@ -3,7 +3,7 @@ import { analyzeText, replyTo, wakeUp } from './api.js'
 import { answeredByReply, replyNote } from './results.js'
 import { createRequestGuard } from './requestGuard.js'
 import Results from './Results.jsx'
-import { EXAMPLE_REQUEST } from './examples.js'
+import { createExamplePicker } from './examples.js'
 import { AlertIcon, InfoIcon, LogoMark } from './icons.jsx'
 
 // ---------------------------------------------------------------------------
@@ -41,6 +41,8 @@ export default function App() {
   const slowTimer = useRef(null)
   const replySlowTimer = useRef(null)
   const analyzeRef = useRef(null)
+  // One example per press, in random order, no repeat until all were shown.
+  const nextExample = useRef(createExamplePicker())
   // Start over, a new Analyze and the example make any reply still on its way
   // old. Its answer is then ignored (see requestGuard.js).
   const guard = useRef(createRequestGuard())
@@ -96,7 +98,7 @@ export default function App() {
   // would no longer match the new text, so it is cleared.
   function handleExample() {
     clearOutput()
-    setText(EXAMPLE_REQUEST)
+    setText(nextExample.current())
     setExampleAdded(true)
   }
 

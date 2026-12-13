@@ -141,7 +141,7 @@ I also tried letting the AI judge vague words in context on a separate branch. I
 
 A request can be up to 6,000 characters. Each person (IP address) can make 10 requests a minute, and all people together 60. Replies use the same limits and the extra ones listed under Briefback. If the AI services are all busy, the page says so and keeps the text in the box. If the server does not answer for 150 seconds, the page gives up and says so. The limits are in the settings block at the top of `backend/main.py` and `frontend/src/App.jsx`.
 
-The page also has a "Try an example" button, which fills the box with a sample request. It does not run the analysis.
+The page also has a "Try an example" button, which fills the box with a sample request and shows "Example added. Press Analyze." It does not run the analysis. There are 5 examples (a bakery website, a yoga studio app, a coffee roastery logo, a language course video and accounting blog articles). Each press shows a random one, with no repeat until all 5 have been shown. After the fifth, the order is shuffled again, and the new round never starts with the example shown last. The first press of a page load is random too. The examples are in one list at the top of `frontend/src/examples.js`.
 
 ## Run it locally
 
