@@ -87,6 +87,7 @@ Known limits of Briefback:
 - A bare answer like "yes" may be missed. The AI sees the reply and the open decisions, not the earlier texts, so it cannot know which question a "yes" belongs to.
 - The AI picks the category of each answer. The category is the one AI output that is not checked by code, so I review it.
 - The page keeps the replies. If I refresh the page, they are gone.
+- The Back button leaves the app and loses the results, because nothing is stored.
 - Quotes are checked against the pasted reply only. Details in an attachment are not read. Links are flagged, not read (see the link flag below).
 
 ## Link flag
