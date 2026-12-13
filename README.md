@@ -6,6 +6,8 @@ Team Lone Quill, CodeAstra India 2026 (Agentic AI track). Built solo by Himavant
 
 **Live link:** https://brief-ready-1cl9.vercel.app (the first request after a quiet spell can take up to 30 seconds while the free server wakes up)
 
+**Code:** https://github.com/himavanths1801/BriefReady
+
 ## The problem
 
 A freelancer gets a message like "I need a modern website, done quickly, and not too expensive." It sounds like a brief, but it isn't one. Modern in what way? Quickly by when? How much is not too expensive? Those questions usually come up halfway through the project, when changing things already costs time and money. I built BriefReady to show those gaps on day one.
@@ -124,22 +126,36 @@ I then retested on three public posts and four short test texts on my local vers
 
 I also tried letting the AI judge vague words in context on a separate branch. It wrongly confirmed a genuinely vague "done fast", so I did not ship it.
 
+## Limits
+
+A request can be up to 6,000 characters. Each person (IP address) can make 10 requests a minute, and all people together 60. Replies use the same limits and the extra ones listed under Briefback. If the AI services are all busy, the page says so and keeps the text in the box. If the server does not answer for 150 seconds, the page gives up and says so. The limits are in the settings block at the top of `backend/main.py` and `frontend/src/App.jsx`.
+
+The page also has a "Try an example" button, which fills the box with a sample request. It does not run the analysis.
+
 ## Run it locally
 
-Two terminal windows are needed. First, copy `backend/.env.example` to `backend/.env` and add API keys.
+What I used: Python 3.11.9 (the version in `backend/.python-version`) and Node 24 with npm 11. The Python packages are pinned in `backend/requirements.txt`. I have not tried other versions.
+
+Two terminal windows are needed. The commands below are for PowerShell on Windows. I only ran it on Windows. On macOS or Linux, `source venv/bin/activate` and `cp` should replace `venv\Scripts\Activate.ps1` and `copy`, but I have not tried that.
 
 Back end, from `backend/`:
 
+    python -m venv venv
+    venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
+    copy .env.example .env
     python -m uvicorn main:app --reload --port 8001
 
-Front end, from `frontend/`:
+Open `backend/.env` and put at least one API key in it: `GEMINI_API_KEY` or `GROQ_API_KEY`. With both, Gemini is tried first and Groq is the fallback. The model names and `ALLOWED_ORIGINS` already have working defaults. The server starts without a key, and `/api/health` says ok, but every analysis then fails with the "AI service is busy" message, because there is no AI to call. Without keys only the tests work.
+
+Front end, from `frontend/`, in a second window:
 
     npm install
     npm run dev
 
-Then open http://localhost:5173. Use `localhost` and not `127.0.0.1`, because that is the only address the back end allows.
+Then open http://localhost:5173. Use `localhost` and not `127.0.0.1`, because that is the only address the back end allows. The page finds the back end at http://127.0.0.1:8001. To use another address, copy `frontend/.env.example` to `frontend/.env` and change `VITE_API_URL`.
 
-Tests: `python -m pytest` in `backend/` and `npm test` in `frontend/`. Neither needs a network or a key.
+Tests: `python -m pytest` in `backend/` (with the virtual environment on) and `npm test` in `frontend/` (after `npm install`). Neither needs a network or a key. On a clean copy I got 537 backend tests and 136 front end tests, all passing.
 
 ## Team
 

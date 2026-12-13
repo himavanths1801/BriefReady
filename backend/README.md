@@ -21,9 +21,9 @@ pytest
 
 No network and no keys are needed for the tests.
 
-## Run the server
+## What is in this folder
 
-There is no server yet. Step 1 has two pieces of plain Python:
+The code was built in steps. Step 1 has two pieces of plain Python:
 
 - `quote_check.py`: checks that a quote really appears in the pasted text.
 - `privacy_filter.py`: hides emails, phones and card or account numbers, and restores them later.
