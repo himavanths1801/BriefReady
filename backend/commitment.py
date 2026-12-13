@@ -40,11 +40,19 @@ TIME_WORDS = [
     "today", "tomorrow", "tonight", "week", "weeks", "month", "months",
     "day", "days", "hour", "hours",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-    "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
-    "january", "february", "march", "april", "may", "june", "july", "august",
+    "january", "february", "march", "april", "june", "july", "august",
     "september", "october", "november", "december",
-    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
 ]
+# Short forms are ordinary words too ("sat", "sun", "mar"), so they count only
+# right after one of SHORT_FORM_LEADS ("by Fri", "next Mon"). Next to a number
+# ("Jan 20", "Fri 5pm") they already count, because any digit counts.
+# "may" is not in either list: "May 20" and "in May 2027" count through their
+# digits, and "it may be ready" does not count.
+SHORT_FORMS = [
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+    "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+]
+SHORT_FORM_LEADS = ["by", "on", "before", "until", "next"]
 
 # Soft wording in a short heading line, or before a colon, also covers the
 # bullet lines that follow it. A heading has at most this many words.
@@ -84,10 +92,14 @@ def words_just_before(before_text):
 
 
 def has_time_sign(quote):
-    """True if the quote has a digit or one of TIME_WORDS."""
+    """True if the quote has a digit, one of TIME_WORDS, or a short form after a lead word."""
     if any(ch.isdigit() for ch in quote):
         return True
-    return any(word in TIME_WORDS for word in re.findall(r"[a-z]+", quote.lower()))
+    words = re.findall(r"[a-z]+", quote.lower())
+    if any(word in TIME_WORDS for word in words):
+        return True
+    return any(word in SHORT_FORMS and before in SHORT_FORM_LEADS
+               for before, word in zip(words, words[1:]))
 
 
 def _is_bullet(line):

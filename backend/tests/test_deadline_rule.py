@@ -23,7 +23,9 @@ def test_a_timeline_with_no_time_in_it_is_lowered(quote):
 @pytest.mark.parametrize("quote", [
     "within seven days", "by 20 January", "by Friday", "24 hours", "next week",
     "tomorrow", "today", "tonight", "in two months", "by March", "in 3 weeks",
-    "two-week turnaround", "Sat",
+    "two-week turnaround", "by 20 Jan", "by Fri", "May 20", "in May 2027", "Jan 20",
+    "20 Jan", "Fri 5pm", "on Sat", "before Mon", "until Dec", "next Tue", "by SEPT",
+    "Friday", "January", "in January",
 ])
 def test_a_quote_with_a_time_stays_confirmed(quote):
     assert deadline(quote) == ("confirmed", None)
@@ -84,3 +86,20 @@ def test_a_reply_answer_follows_the_same_rule():
         [{"label": "When", "category": "deadline", "quote": "timeline",
           "status": "confirmed", "source": 0}], "website")
     assert (kept[0]["status"], kept[0]["lowered"]) == ("unclear", NO_TIME)
+
+
+@pytest.mark.parametrize("quote", [
+    "it may be ready soon", "I sat down with the team", "the sun is out", "may", "May",
+    "in may", "the mar was fixed", "wed like a site", "a fri", "oct",
+])
+def test_ordinary_words_are_not_a_sign_of_time(quote):
+    assert has_time_sign(quote) is False
+
+
+def test_it_may_be_ready_soon_is_not_confirmed():
+    # "soon" is on the vague-word list, so it is Unclear from that rule
+    assert deadline("it may be ready soon")[0] == "unclear"
+
+
+def test_it_may_be_ready_is_lowered_for_having_no_time():
+    assert deadline("it may be ready") == ("unclear", NO_TIME)
