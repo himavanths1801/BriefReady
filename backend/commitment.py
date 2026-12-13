@@ -32,6 +32,20 @@ LOOK_BACK_STOPS = ".,;!?"
 # This category needs an amount (a digit) in its quote to count as decided.
 AMOUNT_CATEGORY = "budget"
 
+# A Deadline point needs a sign of a time in its quote to count as decided:
+# a digit, or one of these words (whole words, capitals ignored). "timeline"
+# alone is not one: the client may be asking me for a timeline.
+DEADLINE_CATEGORY = "deadline"
+TIME_WORDS = [
+    "today", "tomorrow", "tonight", "week", "weeks", "month", "months",
+    "day", "days", "hour", "hours",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december",
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+]
+
 # Soft wording in a short heading line, or before a colon, also covers the
 # bullet lines that follow it. A heading has at most this many words.
 HEADING_MAX_WORDS = 8
@@ -42,6 +56,7 @@ BULLET_START = re.compile(r"^\s*(?:\u2022\s*|[-*]\s+|\d+[.)\]]\s+)")
 
 SOFT = "soft_wording"      # the reasons a point can be lowered
 NO_AMOUNT = "no_amount"
+NO_TIME = "no_time"
 
 
 def soft_words_in(quote):
@@ -66,6 +81,13 @@ def words_just_before(before_text):
         segment = segment.rsplit(stop, 1)[-1]
     words = segment.replace("-", " ").split()
     return " ".join(words[-LOOK_BACK_WORDS:])
+
+
+def has_time_sign(quote):
+    """True if the quote has a digit or one of TIME_WORDS."""
+    if any(ch.isdigit() for ch in quote):
+        return True
+    return any(word in TIME_WORDS for word in re.findall(r"[a-z]+", quote.lower()))
 
 
 def _is_bullet(line):
@@ -137,12 +159,15 @@ def lowering_reason(category, quote, before_text="", in_soft_heading=False):
     """Why a Confirmed point should be lowered to Unclear, or None.
 
     A Budget point with no amount comes first, because asking "is it
-    required?" would not give me the amount. Soft wording counts if it is
+    required?" would not give me the amount. A Deadline point with no sign
+    of a time comes next, for the same reason. Soft wording counts if it is
     in the quote, just before it (see words_just_before), or in a heading or
     before a colon that covers it (in_soft_heading, see in_soft_scope).
     """
     if category == AMOUNT_CATEGORY and not any(ch.isdigit() for ch in quote):
         return NO_AMOUNT
+    if category == DEADLINE_CATEGORY and not has_time_sign(quote):
+        return NO_TIME
     if (soft_words_in(quote) or soft_words_in(words_just_before(before_text))
             or in_soft_heading):
         return SOFT

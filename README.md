@@ -39,6 +39,7 @@ After the vague-word check, a second check looks at how firm a point is. It is p
 - Soft words: if the point's quote, or the few words just before it, has "ideally", "if possible", "nice to have", "optional" or "could add", the point becomes Unclear.
 - Headings and colons: if one of those phrases is in a short heading line (no bullet, up to 8 words, with bullet lines after it) or in the part of a line before a colon, it also covers the rest of that line after the colon and every bullet line that follows. A blank line or a line that is not a bullet ends it. Bullets start with •, -, * or a number and a dot or bracket.
 - Budget: a Budget point stays Confirmed only if its quote has an amount, such as "Rs 40,000", "40k" or "30-50k". Otherwise it becomes Unclear.
+- Deadline: a Deadline point stays Confirmed only if its quote has a digit, a month name, a weekday, or one of today, tomorrow, tonight, week, weeks, month, months, day, days, hour, hours. Otherwise it becomes Unclear. This is for posts like "please share your past work, estimated cost, and timeline", where the client is asking me for a timeline, not giving a deadline. The list is in the settings block of `backend/commitment.py`.
 
 The Clarivue Score is counted after this check, so a lowered point no longer counts as settled. A point that is already Unclear from the vague-word list is not lowered again, and it gets one question.
 
@@ -53,6 +54,7 @@ Known limits of this check:
 - If the AI puts a firm detail and a soft detail in one quote, the whole point becomes Unclear (for example "5 pages" with "ideally a blog").
 - Any digit counts as an amount, so "Budget for 2 pages" passes and "two lakh" is lowered.
 - Only the Budget category the AI chose is checked.
+- The deadline rule looks for a sign of a time, not for a real date. "by someday next month" passes, and "two weeks" written as "fortnight" is lowered. Vague words such as "ASAP" and "quick turnaround" are handled by the vague-word list as before.
 
 ## Project types
 

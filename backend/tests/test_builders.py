@@ -192,9 +192,11 @@ def test_to_text_returns_three_blocks_without_empty_lines():
 
 def test_everything_confirmed_gives_no_questions():
     keys = [k for k, _ in get_checklist("logo")]
-    text = "scope deadline budget 500 content done"
-    # a Budget point is only Confirmed if its quote has an amount
-    points = [point(k, k, "budget 500" if k == "budget" else k) for k in keys]
+    text = "scope deadline in 3 days budget 500 content done"
+    # a Budget point is only Confirmed if its quote has an amount, and a
+    # Deadline point only if its quote has a sign of a time
+    quotes = {"budget": "budget 500", "deadline": "deadline in 3 days"}
+    points = [point(k, k, quotes.get(k, k)) for k in keys]
     result, brief, checklist, questions = run(points, text, "logo")
     assert result["missing"] == []
     assert questions == []

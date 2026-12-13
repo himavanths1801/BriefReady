@@ -182,6 +182,7 @@ def build_questions(review_result, project_type, links=()):
         # point is asked about once. The rest follow the rules above.
         soft = [p for p in s["unclear"] if p.get("lowered") == commitment.SOFT]
         no_amount = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_AMOUNT]
+        no_time = [p for p in s["unclear"] if p.get("lowered") == commitment.NO_TIME]
         plain = {**s, "unclear": [p for p in s["unclear"] if not p.get("lowered")]}
 
         if s["state"] == "unclear":
@@ -198,6 +199,10 @@ def build_questions(review_result, project_type, links=()):
             if no_amount:
                 add(s, "unclear", t.QUESTION_NO_AMOUNT.format(
                     quotes=t.join_quotes([p["quote"] for p in no_amount])))
+            # A deadline with no time in it gets the usual deadline question.
+            if no_time:
+                add(s, "unclear", t.question_unclear(project_type, s["key"]).format(
+                    quotes=t.join_quotes([p["quote"] for p in no_time])))
         elif s["state"] == "missing":
             add(s, "missing", t.question_missing(project_type, s["key"]))
         # A soft point is still open, even when another point settles the decision.
