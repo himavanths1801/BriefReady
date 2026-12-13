@@ -37,6 +37,7 @@ export default function App() {
   const [replyError, setReplyError] = useState('')
   const slowTimer = useRef(null)
   const replySlowTimer = useRef(null)
+  const analyzeRef = useRef(null)
   // Start over, a new Analyze and the example make any reply still on its way
   // old. Its answer is then ignored (see requestGuard.js).
   const guard = useRef(createRequestGuard())
@@ -61,6 +62,12 @@ export default function App() {
       document.getElementById('results-top')?.scrollIntoView({ block: 'start' })
     }
   }, [replies.length])
+
+  // If the analysis failed, put focus back on the Analyze button. It was
+  // switched off while it worked, so the focus would otherwise be lost.
+  useEffect(() => {
+    if (error) analyzeRef.current?.focus()
+  }, [error])
 
   const tooLong = text.length > MAX_CHARS
   const canAnalyze = text.trim() !== '' && !tooLong && !running
@@ -197,6 +204,7 @@ export default function App() {
             className="primary-button"
             onClick={handleAnalyze}
             disabled={!canAnalyze}
+            ref={analyzeRef}
           >
             Analyze
           </button>

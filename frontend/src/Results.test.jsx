@@ -50,3 +50,14 @@ describe('link note on the results page', () => {
     expect(withoutNote(flagged)).toBe(plain)
   })
 })
+
+describe('focus after the results appear', () => {
+  it('makes the results block focusable by code, so focus can move to it', () => {
+    const html = render({ ...RESULT, links: [] })
+    expect(html).toMatch(/<section class="results" id="results-top" tabindex="-1"/)
+  })
+
+  it('keeps the results block out of the Tab order', () => {
+    expect(render({ ...RESULT, links: [] })).not.toMatch(/tabindex="0"/)
+  })
+})

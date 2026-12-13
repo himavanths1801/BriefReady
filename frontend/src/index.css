@@ -506,6 +506,11 @@ h1 {
 }
 
 /* The link flag note under the Scopesense card. */
+/* The results are focused by code when they appear. No ring on the whole block. */
+.results:focus {
+  outline: none;
+}
+
 .link-note {
   margin-top: var(--space-3);
   color: var(--muted);

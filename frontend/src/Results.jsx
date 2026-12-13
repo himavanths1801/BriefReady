@@ -114,8 +114,22 @@ export default function Results({
   // Which button was pressed last, and what happened: { target, status }
   const [copyState, setCopyState] = useState(null)
   const timer = useRef(null)
+  const topRef = useRef(null)
+  const addReplyRef = useRef(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  // When the results appear (after Analyze, and after each reply), move focus
+  // to them. The button that was pressed is switched off while it works, so
+  // without this a keyboard user would be sent back to the top of the page.
+  useEffect(() => {
+    topRef.current?.focus()
+  }, [])
+
+  // If adding a reply failed, put focus back on the button for another try.
+  useEffect(() => {
+    if (replyError) addReplyRef.current?.focus()
+  }, [replyError])
 
   async function copy(target, text) {
     clearTimeout(timer.current)
@@ -166,7 +180,7 @@ export default function Results({
   const scopesense = scopesenseCard(result.project_type, m, result.brief)
 
   return (
-    <section className="results" id="results-top">
+    <section className="results" id="results-top" ref={topRef} tabIndex={-1}>
       {note && (
         <p className="reply-result-note" role="status">
           {note}
@@ -347,6 +361,7 @@ export default function Results({
               className="primary-button"
               onClick={handleReply}
               disabled={!canReply}
+              ref={addReplyRef}
             >
               Add reply
             </button>
