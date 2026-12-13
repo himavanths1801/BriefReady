@@ -15,9 +15,9 @@ export const EXAMPLES = [
   // 3. logo and branding
   "I'm launching a small coffee roastery and need a logo and a simple brand sheet. I'd like two or three concepts to choose from, delivered as PNG and SVG files. The look should be modern and friendly. My budget is $300 and I need it within two weeks. Revisions until I'm happy with it. Please share your past branding work: https://example.com/portfolio",
   // 4. video
-  "I need a 60-second promo video for my online language course, for Instagram Reels, in vertical format. I will send the footage and the script. The style should be energetic. Budget is flexible, and I'd like it quickly. Two rounds of revisions are fine.",
+  "I need a 60-second promo video for my online language course, for Instagram Reels, in vertical format. I will send the footage and the script. I'd like a clean, punchy style. Budget is flexible, and I'd like it quickly. Two rounds of revisions are fine.",
   // 5. writing
-  "I need four blog articles of about 1,000 words each for my accounting software company, aimed at small business owners. The tone should be professional but not stiff. I will give you the topics and a few reference links. I can pay ₹3,000 per article and I need all four by 10 January. One round of edits is included.",
+  "I need a writer for my accounting software company. I want four blog articles of about 1,000 words each, aimed at small business owners. The tone should be professional but not stiff. I will give you the topics and a few reference links. I can pay ₹3,000 per article and I need all four by 10 January. One round of edits is included.",
 ]
 // ---------------------------------------------------------------------------
 
