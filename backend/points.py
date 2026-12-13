@@ -10,7 +10,7 @@ Nothing here calls an AI or the network.
 import commitment
 from checklists import category_keys, get_checklist
 from quote_check import find_quote, find_quote_span
-from vague_words import contains_vague_word, find_vague_hits
+from vague_words import find_vague_hits, vague_lowers
 
 # ---------------------------------------------------------------------------
 # SETTINGS I MAY WANT TO TWEAK
@@ -57,7 +57,11 @@ def verify_points(points, text, project_type):
         if reason:
             dropped.append({"point": point, "reason": reason})
             continue
-        status = UNCLEAR if contains_vague_word(passage) else CONFIRMED
+        # A vague word lowers the point only if it belongs to the point's own
+        # decision (see vague_lowers). Other vague words get their own points
+        # in add_vague_points.
+        lowers = vague_lowers(point["category"], passage, project_type)
+        status = UNCLEAR if lowers else CONFIRMED
         kept_point = {
             "label": point["label"],
             "category": point["category"],

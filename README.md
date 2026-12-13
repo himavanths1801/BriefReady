@@ -32,6 +32,8 @@ I don't trust the AI to quote people accurately, so the code checks it. The AI r
 
 A list of vague words, like "modern", "quickly" and "cheap", marks a point as Unclear even when the AI sounds sure. What is Missing is worked out by code as well: if the client never mentioned a deadline, the deadline is Missing.
 
+A vague word lowers a point only if the word belongs to that point's own decision. "Modern" belongs to design, "quickly" to deadline, "cheap" to budget. If a pages point says "a modern homepage and four interior pages", the pages point stays Confirmed, and "modern" gets its own Unclear point and question under design. The guard: if the quote is mostly the vague word, it is lowered anyway. A point is kept only if, with the vague words taken out, it still has at least 3 other words that are not stop words, or a digit. So "done fast" as a done point and "simple" as a goal are still lowered. The word list, the home decision of each word and the stop words are in `backend/vague_words.py`. Before this rule, one vague word could lower every point it appeared in, and a post with three concrete points scored 0 of 9.
+
 ## Commitment level
 
 After the vague-word check, a second check looks at how firm a point is. It is plain code and uses no AI. It only lowers a point from Confirmed to Unclear. It never raises one, and it does not touch a point that is already Unclear or Missing.
@@ -78,7 +80,9 @@ Known limits of project types:
 - The mobile app list has no login or backend decision.
 - One phrase such as "60-second promo video" can fill only one decision, so the goal and the length can swap between runs.
 - Words like "old" are not on the vague-word list, so "it looks old" gets no question.
-- When a vague word is inside the goal quote (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.
+- When a vague word is inside the goal quote and the quote is mostly that word (for example "I need a modern logo"), the goal shows Unclear but has no question of its own. The question is asked under the word's own decision. The score does not change.
+- Words are still judged without context. The home decision of a word is fixed in a table, so "easy" in "easy to expand" is read as a design word, and a point with a vague word from another decision stays Confirmed if it has 3 other real words, even when the word changes its meaning. The guard counts words, it does not understand them.
+- Only the first vague word of a decision gets its own Unclear point. If a Confirmed point has "clean" and "user-friendly" and another has "modern", the design question asks about "modern" only.
 
 ## Briefback: the client's reply
 

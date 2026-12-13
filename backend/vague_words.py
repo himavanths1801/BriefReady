@@ -6,6 +6,8 @@ the same quote check as everything else, so it returns the exact words
 from the original text.
 """
 
+import re
+
 from checklists import category_keys
 from quote_check import count_quote, find_quote
 
@@ -85,10 +87,28 @@ VAGUE_WORDS = [
 # Same matching as the quote check, so a hyphen is not a space, and singular
 # and plural need their own entries.
 NOT_VAGUE_IN = {
-    "fast": ["fast-loading", "fast loading"],
-    "quick": ["quick check-in", "quick check-ins", "quick check in", "quick check ins"],
+    "fast": ["fast-loading", "fast loading", "loads fast", "fast on desktop"],
+    "quick": ["quick check-in", "quick check-ins", "quick check in", "quick check ins",
+              "quick flashes"],
+    "quickly": ["loads quickly", "load quickly"],
     "clean": ["clean code", "clean, well-commented code", "clean and well-commented code"],
+    "soon": ["as soon as we start", "as soon as we begin"],
 }
+
+# A vague word lowers a point only if it belongs to the point's own decision.
+# A word that belongs to another decision does not lower the point (it gets
+# its own Unclear point instead), unless the quote is mostly that word. The
+# quote is kept only if, with the vague words taken out, it still has at
+# least this many other words that are not stop words, or a digit.
+MIN_CONTENT_WORDS = 3
+STOP_WORDS = [
+    "a", "an", "the", "and", "or", "but", "nor", "of", "to", "for", "in", "on", "at",
+    "by", "with", "from", "into", "as", "than", "that", "this", "these", "those",
+    "i", "me", "my", "we", "us", "our", "you", "your", "it", "its", "they", "their",
+    "is", "are", "was", "were", "be", "been", "am", "can", "could", "will", "would",
+    "should", "may", "might", "must", "do", "does", "did", "have", "has", "had",
+    "need", "want", "like", "so", "if", "not", "no", "also", "just", "very", "too",
+]
 
 # If a word's default category is not on the active checklist (for example
 # "modern" is design, but the general list has no design), use this one.
@@ -115,6 +135,19 @@ def _is_vague_in(word, text):
     return count_quote(word, text) > inside
 
 
+def _home_category(category, valid):
+    """The decision on this checklist that a word with this default category belongs to.
+
+    Returns None if the checklist has no decision for it.
+    """
+    if category in valid:
+        return category
+    for other in CATEGORY_ALTERNATIVES.get(category, []) + [FALLBACK_CATEGORY]:
+        if other in valid:
+            return other
+    return None
+
+
 def find_vague_hits(text, project_type):
     """Find vague words in the pasted text.
 
@@ -128,15 +161,43 @@ def find_vague_hits(text, project_type):
         quote = find_quote(word, text)
         if quote is None or not _is_vague_in(word, text):
             continue
-        if category not in valid:
-            for other in CATEGORY_ALTERNATIVES.get(category, []) + [FALLBACK_CATEGORY]:
-                if other in valid:
-                    category = other
-                    break
-            else:
-                continue
+        category = _home_category(category, valid)
+        if category is None:
+            continue
         hits.append({"word": word, "category": category, "quote": quote})
     return hits
+
+
+def has_real_content(quote, hits):
+    """True if the quote still says something once its vague words are taken out.
+
+    That means a digit, or at least MIN_CONTENT_WORDS other words that are
+    not stop words.
+    """
+    rest = quote
+    for hit in hits:
+        rest = re.sub(re.escape(hit["quote"]), " ", rest, flags=re.IGNORECASE)
+    if any(ch.isdigit() for ch in rest):
+        return True
+    words = [w for w in re.findall(r"[a-z]+", rest.lower()) if w not in STOP_WORDS]
+    return len(words) >= MIN_CONTENT_WORDS
+
+
+def vague_lowers(category, quote, project_type):
+    """True if a vague word in the quote makes this point Unclear.
+
+    The point's own decision is `category`. A vague word lowers the point
+    if the word belongs to that decision. A word that belongs to another
+    decision does not, as long as the quote still has real content
+    (has_real_content); that word gets its own Unclear point elsewhere.
+    A point with no vague word is never lowered here.
+    """
+    hits = find_vague_hits(quote, project_type)
+    if not hits:
+        return False
+    if any(hit["category"] == category for hit in hits):
+        return True
+    return not has_real_content(quote, hits)
 
 
 def contains_vague_word(quote):
