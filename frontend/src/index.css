@@ -447,6 +447,22 @@ h1 {
   font-size: 16px;
 }
 
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.example-note {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.after-questions {
+  margin: var(--space-2) 0 0;
+}
+
 /* The score card and the Scopesense card are stacked on every screen width,
    each one full width. */
 .summary-row {

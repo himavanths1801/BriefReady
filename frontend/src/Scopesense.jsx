@@ -10,7 +10,7 @@ export function ScopesenseCard({ card }) {
   if (!card) return null
   return (
     <div className="scopesense-card">
-      <h2 className="scopesense-heading">Scopesense</h2>
+      <h2 className="scopesense-heading">Scopesense: decisions checked</h2>
       <p className="scopesense-type">{card.typeLine}</p>
       <p className="scopesense-count">{card.countLine}</p>
       {card.items.length > 0 && (

@@ -61,3 +61,34 @@ describe('focus after the results appear', () => {
     expect(render({ ...RESULT, links: [] })).not.toMatch(/tabindex="0"/)
   })
 })
+
+describe('first-use wording', () => {
+  const html = render({ ...RESULT, links: [] })
+
+  it('has a jump link to the draft and one to the client reply, and the targets exist', () => {
+    expect(html).toContain('href="#your-draft"')
+    expect(html).toContain('href="#client-reply"')
+    expect(html).toContain("Jump to the client&#x27;s reply")
+    expect(html).toContain('id="client-reply"')
+    expect(html).toContain('id="your-draft"')
+  })
+
+  it('explains the score and names the Scopesense card', () => {
+    expect(html).toContain('How many key decisions the client has settled.')
+    expect(html).toContain('Scopesense: decisions checked')
+  })
+
+  it('has the new reply heading and the line under the questions', () => {
+    expect(html).toContain('When the client answers, paste the reply here')
+    expect(html).toContain('Sent these questions? Paste the client&#x27;s answer in the reply box below.')
+    expect(html.indexOf('block-questions')).toBeLessThan(html.indexOf('Sent these questions?'))
+    expect(html.indexOf('Sent these questions?')).toBeLessThan(html.indexOf('id="client-reply"'))
+  })
+
+  it('keeps the order of the results', () => {
+    const order = ['results-top', 'scopesense-card', 'marked-request-slot', 'What the client said', 'id="your-draft"', 'id="client-reply"']
+    const at = order.map((x) => html.indexOf(x))
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+    expect(at).not.toContain(-1)
+  })
+})

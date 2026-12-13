@@ -207,10 +207,15 @@ export default function Results({
             ))}
           </div>
           <div className="score-foot">
-            <p>A higher score means more of the key decisions are settled.</p>
-            <a className="jump-link" href="#your-draft">
-              Jump to draft
-            </a>
+            <p>How many key decisions the client has settled.</p>
+            <span className="jump-links">
+              <a className="jump-link" href="#your-draft">
+                Jump to draft
+              </a>
+              <a className="jump-link" href="#client-reply">
+                Jump to the client's reply
+              </a>
+            </span>
           </div>
         </div>
         <ScopesenseCard card={scopesense} />
@@ -315,6 +320,11 @@ export default function Results({
               onChange={(event) => setBlocks({ ...blocks, [key]: event.target.value })}
             />
             {failureNote(key)}
+            {key === 'questions' && (
+              <p className="draft-note after-questions">
+                Sent these questions? Paste the client's answer in the reply box below.
+              </p>
+            )}
           </div>
         ))}
         <div className="block copy-all">
@@ -330,7 +340,7 @@ export default function Results({
       </div>
 
       <h2 id="client-reply" className="section-heading">
-        The client's reply
+        When the client answers, paste the reply here
       </h2>
       {replyLimitReached ? (
         <p className="draft-note">

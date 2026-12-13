@@ -22,7 +22,7 @@ const items = (html) => [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m
 describe('ScopesenseCard', () => {
   it('shows the heading, the type line and the count line', () => {
     const html = render('design', 8, ['Goal or use', 'Deadline'])
-    expect(html).toContain('<h2 class="scopesense-heading">Scopesense</h2>')
+    expect(html).toContain('<h2 class="scopesense-heading">Scopesense: decisions checked</h2>')
     expect(html).toContain('Project type: Design project')
     expect(html).toContain('8 decisions checked')
   })

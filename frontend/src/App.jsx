@@ -14,7 +14,8 @@ const SLOW_AFTER_MS = 8000 // after this, say the server is waking up
 const SOURCE_URL = 'https://github.com/himavanths1801/BriefReady'
 const READING_MESSAGE = 'Reading your request...'
 const PRIVACY_NOTICE =
-  'Privacy: the text you paste is sent to an AI service (Google Gemini, or Groq if Gemini is busy). Emails, phone numbers and card numbers are hidden before it is sent. Names and addresses are not hidden. Free AI plans may use submitted text to improve their products, so please do not paste anything private. I do not store your text.'
+  "Privacy: your text goes to an AI service (Google Gemini, or Groq if Gemini is busy). Emails, phone numbers, card numbers and account numbers are hidden first. Names are not hidden, so please leave out private details. I store nothing. On Gemini's unpaid tier, Google may use submitted text to improve its products, and human reviewers may read it."
+const EXAMPLE_NOTE = 'Example added. Press Analyze.'
 const WAKING_MESSAGE =
   'The server was asleep and is waking up. This can take up to 30 seconds.'
 // ---------------------------------------------------------------------------
@@ -35,6 +36,8 @@ export default function App() {
   const [replyRunning, setReplyRunning] = useState(false)
   const [replyWaking, setReplyWaking] = useState(false)
   const [replyError, setReplyError] = useState('')
+  // The small line shown after "Try an example", until the box is edited.
+  const [exampleAdded, setExampleAdded] = useState(false)
   const slowTimer = useRef(null)
   const replySlowTimer = useRef(null)
   const analyzeRef = useRef(null)
@@ -76,6 +79,7 @@ export default function App() {
   // Remove the old result, the edited text, any error and the waking-up message.
   function clearOutput() {
     guard.current.cancel()
+    setExampleAdded(false)
     clearTimeout(replySlowTimer.current)
     setReplyRunning(false)
     setResult(null)
@@ -93,6 +97,7 @@ export default function App() {
   function handleExample() {
     clearOutput()
     setText(EXAMPLE_REQUEST)
+    setExampleAdded(true)
   }
 
   // Back to the start state.
@@ -173,6 +178,9 @@ export default function App() {
           <li>
             <span className="step-number">3</span>Review and copy
           </li>
+          <li>
+            <span className="step-number">4</span>Paste the client's reply
+          </li>
         </ol>
       </header>
 
@@ -191,7 +199,10 @@ export default function App() {
           rows={8}
           value={text}
           placeholder="Paste the message from your client here."
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            setExampleAdded(false)
+          }}
         />
         <p className={tooLong ? 'counter counter-error' : 'counter'}>
           {text.length.toLocaleString('en-US')} / {MAX_CHARS.toLocaleString('en-US')}
@@ -227,6 +238,12 @@ export default function App() {
             </button>
           )}
         </div>
+
+        {exampleAdded && !running && (
+          <p className="example-note" role="status">
+            {EXAMPLE_NOTE}
+          </p>
+        )}
 
         {running && (
           <div className="status-message" role="status">
