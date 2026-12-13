@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { analyzeText, replyTo, wakeUp } from './api.js'
 import { answeredByReply, replyNote } from './results.js'
+import { createRequestGuard } from './requestGuard.js'
 import Results from './Results.jsx'
 import { EXAMPLE_REQUEST } from './examples.js'
 import { AlertIcon, InfoIcon, LogoMark } from './icons.jsx'
@@ -35,6 +36,10 @@ export default function App() {
   const [replyWaking, setReplyWaking] = useState(false)
   const [replyError, setReplyError] = useState('')
   const slowTimer = useRef(null)
+  const replySlowTimer = useRef(null)
+  // Start over, a new Analyze and the example make any reply still on its way
+  // old. Its answer is then ignored (see requestGuard.js).
+  const guard = useRef(createRequestGuard())
 
   // The silent wake-up call. The result and any error are ignored.
   useEffect(() => {
@@ -42,7 +47,13 @@ export default function App() {
   }, [])
 
   // Stop the timer if the page goes away while waiting.
-  useEffect(() => () => clearTimeout(slowTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(slowTimer.current)
+      clearTimeout(replySlowTimer.current)
+    },
+    [],
+  )
 
   // After a reply is added, go back to the top of the review page.
   useEffect(() => {
@@ -57,6 +68,9 @@ export default function App() {
 
   // Remove the old result, the edited text, any error and the waking-up message.
   function clearOutput() {
+    guard.current.cancel()
+    clearTimeout(replySlowTimer.current)
+    setReplyRunning(false)
     setResult(null)
     setAnalyzedText('')
     setError('')
@@ -103,25 +117,31 @@ export default function App() {
   // old one and the page shows what the reply answered. On failure the old
   // result stays.
   async function handleAddReply(replyText) {
+    const id = guard.current.start()
     setReplyRunning(true)
     setReplyError('')
-    slowTimer.current = setTimeout(() => setReplyWaking(true), SLOW_AFTER_MS)
+    replySlowTimer.current = setTimeout(() => setReplyWaking(true), SLOW_AFTER_MS)
     try {
       const data = await replyTo({
         projectType: result.project_type,
         texts: [analyzedText, ...replies, replyText],
         points: result.points,
       })
+      // The page started over while the reply was on its way: drop the answer.
+      if (!guard.current.isCurrent(id)) return
       const number = replies.length + 1
       setNote(replyNote(number, answeredByReply(result.brief, data.brief)))
       setReplies([...replies, replyText])
       setResult(data)
     } catch (err) {
+      if (!guard.current.isCurrent(id)) return
       setReplyError(err.message)
     } finally {
-      clearTimeout(slowTimer.current)
-      setReplyRunning(false)
-      setReplyWaking(false)
+      if (guard.current.isCurrent(id)) {
+        clearTimeout(replySlowTimer.current)
+        setReplyRunning(false)
+        setReplyWaking(false)
+      }
     }
   }
 
