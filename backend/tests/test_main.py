@@ -682,3 +682,84 @@ def test_clean_text_only_changes_lone_surrogates():
     assert main.clean_text("a \ud83d b") == "a � b"
     assert main.clean_text("emoji 😀 and हिन्दी") == "emoji 😀 and हिन्दी"
     assert main.clean_text("") == ""
+
+
+# ---- no AI key on the server ----
+
+NO_KEY_MESSAGE = ("No AI key is set on the server. Add GEMINI_API_KEY or GROQ_API_KEY "
+                  "to backend/.env and restart.")
+
+
+def client_with_env(env):
+    fake = FakeAI({MAIN: FIRST})
+    app = main.create_app(allowed_origins=["http://localhost:5173"],
+                          ai_client=fake.client(), env=env)
+    return TestClient(app), fake
+
+
+@pytest.mark.parametrize("env", [{}, {"GEMINI_API_KEY": "", "GROQ_API_KEY": "  "}])
+def test_no_keys_gives_a_specific_error_not_busy(env):
+    client, fake = client_with_env(env)
+    response = post(client)
+    assert response.status_code == 503
+    assert response.json() == {"error": "no_ai_key", "message": NO_KEY_MESSAGE}
+    assert fake.requests == []          # no AI call was tried
+
+
+def test_no_keys_reply_gives_the_same_error():
+    client, _ = client_with_env({})
+    response = client.post("/api/reply", json={
+        "project_type": "website", "texts": ["Build a website.", "By 15 Jan."], "points": []})
+    assert response.status_code == 503
+    assert response.json()["error"] == "no_ai_key"
+
+
+def test_no_keys_still_gives_the_normal_errors_for_bad_requests():
+    client, _ = client_with_env({})
+    assert post(client, text="  ").json()["error"] == "empty_text"
+    assert post(client, text="x" * 6001).json()["error"] == "text_too_long"
+
+
+@pytest.mark.parametrize("env", [
+    {"GEMINI_API_KEY": "gem-SECRET-key-111"},
+    {"GROQ_API_KEY": "groq-SECRET-key-222"},
+    KEYS,
+])
+def test_one_or_two_keys_work_as_before(env):
+    client, fake = client_with_env(env)
+    response = post(client)
+    assert response.status_code != 503 or response.json()["error"] != "no_ai_key"
+    assert "no_ai_key" not in response.text
+    assert len(fake.requests) >= 1      # the AI was tried
+
+
+def test_only_groq_key_skips_gemini_and_still_answers():
+    fake = FakeAI({GROQ: FIRST})
+    app = main.create_app(allowed_origins=["http://localhost:5173"], ai_client=fake.client(),
+                          env={"GROQ_API_KEY": "groq-SECRET-key-222"})
+    response = post(TestClient(app))
+    assert response.status_code == 200
+    assert response.json()["provider_used"].startswith("groq")
+
+
+def test_the_no_key_message_never_holds_a_key_or_a_value():
+    client, _ = client_with_env({"GEMINI_API_KEY": "", "GROQ_API_KEY": ""})
+    body = post(client, text="secret client text 98765 43210").text
+    assert "98765" not in body and "secret client text" not in body
+    assert set(client_with_env({})[0].post("/api/analyze", json={"text": "hi"}).json()) == {"error", "message"}
+
+
+def test_startup_line_says_which_keys_are_set_and_never_shows_a_key():
+    assert main.startup_line({}) == (
+        "AI keys: GEMINI_API_KEY not set, GROQ_API_KEY not set. "
+        "Analysis will fail until one is set in backend/.env.")
+    assert main.startup_line({"GEMINI_API_KEY": "gem-SECRET-key-111"}) == (
+        "AI keys: GEMINI_API_KEY set, GROQ_API_KEY not set.")
+    line = main.startup_line(KEYS)
+    assert line == "AI keys: GEMINI_API_KEY set, GROQ_API_KEY set."
+    assert "SECRET" not in line
+
+
+def test_key_status_is_only_true_or_false():
+    assert main.providers.key_status({"GEMINI_API_KEY": "x", "GROQ_API_KEY": ""}) == (True, False)
+    assert main.providers.has_any_key({}) is False

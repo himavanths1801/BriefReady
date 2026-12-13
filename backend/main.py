@@ -54,6 +54,9 @@ MESSAGES = {
     "invalid_request": "I could not read that request. Please send the text and try again.",
     "rate_limited": "Too many requests. Please wait a minute and try again.",
     "ai_busy": "The AI service is busy right now. Please try again in a minute.",
+    "no_ai_key": (
+        "No AI key is set on the server. Add GEMINI_API_KEY or GROQ_API_KEY "
+        "to backend/.env and restart."),
     "reply_empty": "Please paste the client's reply first.",
     "too_many_replies": (
         f"That is more than {MAX_REPLIES} replies. Please start over with a new request."),
@@ -100,6 +103,16 @@ def error_response(status_code, code, headers=None):
         content={"error": code, "message": MESSAGES[code]},
         headers=headers,
     )
+
+
+def startup_line(env=None):
+    """One line for the log at startup: which keys are set. Never a key."""
+    gemini, groq = providers.key_status(env)
+    word = {True: "set", False: "not set"}
+    line = f"AI keys: GEMINI_API_KEY {word[gemini]}, GROQ_API_KEY {word[groq]}."
+    if not (gemini or groq):
+        line += " Analysis will fail until one is set in backend/.env."
+    return line
 
 
 def clean_text(text):
@@ -186,6 +199,9 @@ def create_app(allowed_origins=None, limiter=None, ai_client=None, env=None,
         if len(text) > MAX_CHARS:
             return error_response(400, "text_too_long")
 
+        if not providers.has_any_key(env):
+            return error_response(503, "no_ai_key")
+
         try:
             result = await run_in_threadpool(
                 pipeline.analyze, text, client=ai_client, env=env,
@@ -219,6 +235,9 @@ def create_app(allowed_origins=None, limiter=None, ai_client=None, env=None,
             return error_response(400, problem)
         texts = [clean_text(t) for t in body["texts"]]
 
+        if not providers.has_any_key(env):
+            return error_response(503, "no_ai_key")
+
         try:
             result = await run_in_threadpool(
                 pipeline.reply, body["project_type"], texts, body["points"],
@@ -235,4 +254,5 @@ def create_app(allowed_origins=None, limiter=None, ai_client=None, env=None,
     return app
 
 
+print(startup_line(), flush=True)
 app = create_app()

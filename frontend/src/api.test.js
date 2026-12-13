@@ -242,3 +242,14 @@ describe('timeout', () => {
     expect(fetchFn.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
   })
 })
+
+describe('no AI key on the server', () => {
+  it('shows the server message as it shows any other error', async () => {
+    const message = 'No AI key is set on the server. Add GEMINI_API_KEY or GROQ_API_KEY to backend/.env and restart.'
+    const fetchFn = vi.fn().mockResolvedValue(reply(503, { error: 'no_ai_key', message }))
+    const error = await analyzeText('hi', { fetchFn, baseUrl: BASE }).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.message).toBe(message)
+    expect(error.code).toBe('no_ai_key')
+  })
+})

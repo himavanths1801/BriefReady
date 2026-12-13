@@ -80,6 +80,19 @@ def _provider_list(env):
     ]
 
 
+def key_status(env=None):
+    """Which keys are set: (gemini_set, groq_set). Only True or False, never a key."""
+    env = os.environ if env is None else env
+    gemini = bool((env.get(ENV_GEMINI_KEY) or "").strip())
+    groq = bool((env.get(ENV_GROQ_KEY) or "").strip())
+    return gemini, groq
+
+
+def has_any_key(env=None):
+    """True if at least one provider has a key."""
+    return any(key_status(env))
+
+
 def _gemini_schema(schema):
     """Turn my JSON schema into the form Gemini's responseSchema uses.
 
