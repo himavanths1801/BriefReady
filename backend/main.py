@@ -13,6 +13,7 @@ Privacy: nothing here logs or stores the pasted text, not even in errors.
 
 import logging
 import os
+import re
 import time
 
 from dotenv import load_dotenv
@@ -69,6 +70,8 @@ MAX_BODY_BYTES = MAX_CHARS * 4 + 1000
 # The same for a reply. It carries the earlier texts and the earlier points.
 MAX_REPLY_BODY_BYTES = MAX_TOTAL_CHARS * 4 + MAX_CARRIED_POINTS * 2000 + 1000
 
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
 logger = logging.getLogger("briefready")
 
 
@@ -97,6 +100,15 @@ def error_response(status_code, code, headers=None):
         content={"error": code, "message": MESSAGES[code]},
         headers=headers,
     )
+
+
+def clean_text(text):
+    """Replace a lone surrogate (half of an emoji, from a broken paste) with U+FFFD.
+
+    A browser can send one, and it cannot be encoded as UTF-8, so the AI call
+    would fail with a server error that no retry can fix.
+    """
+    return _LONE_SURROGATE.sub("\ufffd", text)
 
 
 def reply_problem(body):
@@ -168,7 +180,7 @@ def create_app(allowed_origins=None, limiter=None, ai_client=None, env=None,
         if not isinstance(body, dict) or not isinstance(body.get("text"), str):
             return error_response(400, "invalid_request")
 
-        text = body["text"]
+        text = clean_text(body["text"])
         if not text.strip():
             return error_response(400, "empty_text")
         if len(text) > MAX_CHARS:
@@ -205,10 +217,11 @@ def create_app(allowed_origins=None, limiter=None, ai_client=None, env=None,
         problem = reply_problem(body)
         if problem:
             return error_response(400, problem)
+        texts = [clean_text(t) for t in body["texts"]]
 
         try:
             result = await run_in_threadpool(
-                pipeline.reply, body["project_type"], body["texts"], body["points"],
+                pipeline.reply, body["project_type"], texts, body["points"],
                 client=ai_client, env=env,
                 clock=clock, retry_skip_after=RETRY_SKIP_AFTER_SECONDS,
             )

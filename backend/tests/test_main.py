@@ -661,3 +661,24 @@ def test_website_results_do_not_change():
     assert data["project_type"] == "website" and data["score"]["m"] == 9
     assert "Which pages or features do you need?" not in data["text"]["questions"]   # already confirmed
     assert "Do you already have hosting and a domain name" in data["text"]["questions"]
+
+
+# ---- a broken paste: a lone surrogate (half an emoji) ----
+
+SURROGATE_BODY = b'{"text": "I need a modern website for my bakery \\ud83d please"}'
+
+
+def test_a_lone_surrogate_in_the_text_is_not_a_server_error():
+    client, fake = make_client()
+    response = client.post("/api/analyze", content=SURROGATE_BODY,
+                           headers={"content-type": "application/json"})
+    assert response.status_code == 200
+    assert "error" not in response.json()
+    sent = fake.requests[0].content.decode("utf-8")      # it could be encoded
+    assert "�" in sent or "\\ufffd" in sent
+
+
+def test_clean_text_only_changes_lone_surrogates():
+    assert main.clean_text("a \ud83d b") == "a � b"
+    assert main.clean_text("emoji 😀 and हिन्दी") == "emoji 😀 and हिन्दी"
+    assert main.clean_text("") == ""

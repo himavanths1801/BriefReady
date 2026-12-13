@@ -224,3 +224,12 @@ def test_analyze_still_works_the_same():
     response = client.post("/api/analyze", json={"text": REQUEST})
     assert response.status_code == 200
     assert response.json()["score"]["text"] == "0 of 9"
+
+
+def test_a_lone_surrogate_in_a_reply_is_not_a_server_error():
+    client, _ = make_client()
+    raw = (b'{"project_type": "website", "points": [], "texts": '
+           b'["Build a modern website quickly.", "Need it by 15 Jan \\ud83d please"]}')
+    response = client.post("/api/reply", content=raw, headers={"content-type": "application/json"})
+    assert response.status_code == 200
+    assert "error" not in response.json()
