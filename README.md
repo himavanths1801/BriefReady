@@ -127,15 +127,39 @@ Gemini gemini-3.5-flash-lite is tried first, gemini-3.1-flash-lite second, and G
 
 ## Reliability
 
-The AI is asked for its most repeatable answer, but results can still differ between runs and between models. For Gemini I send a fixed seed and leave the temperature at its default, because Google advises that for Gemini 3 models. For Groq I send temperature 0 and a fixed seed. Both providers treat the seed as a best effort. The values are in the settings block of `backend/providers.py`. On 13 December 2026 I ran one video request 6 times before and 6 times after this change. The score was 5, 5, 5, 6, 5, 6 before and 5 every time after. Every point still had a verified quote. It is a small test, so I do not claim more than that.
+The AI is asked for its most repeatable answer, but results can still differ between runs and between models. For Gemini I send a fixed seed and leave the temperature at its default, because Google advises that for Gemini 3 models. For Groq I send temperature 0 and a fixed seed. Both providers treat the seed as a best effort. The values are in the settings block of `backend/providers.py`. Fixed seeds reduce the variation between runs on the same text, but do not remove it.
 
 ## Tested on real posts
 
-On 7 December 2026 I ran six real public freelance posts through the live site. They scored 3 of 9, 5 of 9, 4 of 9, 2 of 5, 2 of 5 and 4 of 9. Every quote the page marked was found in the pasted text. What went wrong was judgment, and these are known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context; a request for a timeline estimate can be read as a deadline, a style word on a request that uses the general list gets a Scope question ("What do you mean by ..."), but the general list has no style decision, so there is no style-specific question asking for examples, details behind a link are flagged, not read, and the score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
+I pasted seven real public freelance posts into the live site, with names and contact details removed. I pasted only the description, not the budget header. Every quote the page marked was found in the pasted text.
+
+| Post | Type the AI picked | Score |
+|---|---|---|
+| Instagram Reel video | Video | 5 of 9 |
+| Logo and branding | Design | 3 of 8 |
+| B2B blog writing | Writing | 4 of 9 |
+| Thin mobile app request | Mobile app | 2 of 9 |
+| Detailed mobile app request | Mobile app | 2 of 9 |
+| Complete website request | Website | 0 of 9 |
+| E-commerce store | Website | 2 of 9 |
+
+What went wrong in these posts was judgment, not quotes. They led to these changes, each in plain code with tests:
+
+- Soft wording in a heading or before a colon, such as "Nice-to-have (but flexible)" above a bullet list, now also covers the bullets after it.
+- A Deadline point needs a sign of a time (a digit, a date or a time word). "Please share your estimated cost and timeline" was read as a deadline, because the client was asking me for a timeline.
+- A vague word now lowers a point only when it belongs to that point's own decision. Before, one word such as "modern" lowered every point it appeared in, and the complete website post scored 0 of 9.
+- The logo post counted "until it feels right" as Confirmed revisions. A revisions point is now Confirmed only with a count, and open-ended wording is Unclear, with the question "How many rounds of changes would you like included?".
+
+Known limits: the vague-word list has a few fixed exception phrases ("fast-loading", "quick check-ins", "loads quickly" and "clean code" wording), but other cases such as "respond quickly" are still flagged, and vague words are otherwise not judged in context. A style word on a request that uses the general list gets a Scope question ("What do you mean by ..."), but the general list has no style decision, so there is no style-specific question asking for examples. Details behind a link are flagged, not read. The score can differ by about 2 points when the same text is analysed twice, because the AI picks different points each time. Check the draft before sending anything to a client.
 
 I then retested on three public posts and four short test texts on my local version, and compared the three posts and two of the short texts with the live version from before the change. "fast-loading", "quick check-ins" and "clean, well-commented code" are no longer flagged, while "done fast" and "as soon as we agree" still are.
 
 I also tried letting the AI judge vague words in context on a separate branch. It wrongly confirmed a genuinely vague "done fast", so I did not ship it.
+
+## Not built
+
+- The Round 2 idea of choosing the main request as the scope quote was tried on 20 runs. It gained one run (16 to 17 of 20) and made the video platform decision worse (filled in 3 of 4 runs before, 0 of 4 after), so it was not shipped.
+- A rule to confirm "done" from a list of deliverables wrongly confirmed "done" from a list of pages on the bakery example, so it was not shipped.
 
 ## Limits
 
@@ -174,7 +198,7 @@ Front end, from `frontend/`, in a second window:
 
 Then open http://localhost:5173. Use `localhost` and not `127.0.0.1`, because that is the only address the back end allows. The page finds the back end at http://127.0.0.1:8001. To use another address, copy `frontend/.env.example` to `frontend/.env` and change `VITE_API_URL`.
 
-Tests: `python -m pytest` in `backend/` (with the virtual environment on) and `npm test` in `frontend/` (after `npm install`). Neither needs a network or a key. On a clean copy I got 537 backend tests and 136 front end tests, all passing.
+Tests: `python -m pytest` in `backend/` (with the virtual environment on) and `npm test` in `frontend/` (after `npm install`). Neither needs a network or a key. On my working copy I got 697 backend tests and 148 front end tests, all passing. I did not count them on a clean copy this time.
 
 ## Team
 
